@@ -18,7 +18,34 @@
     <div id="encounter-banner" class="hidden">
       <h2 id="encounter-title"></h2>
       <p id="encounter-concept"></p>
-      <p class="encounter-hint">La batalla llega en la Fase 3 — aléjate para cerrar el aviso</p>
+      <p class="encounter-hint">Pulsa <strong>E</strong> para desafiar — o aléjate para seguir explorando</p>
+    </div>
+    <div id="battle-ui" class="hidden">
+      <div id="battle-header">
+        <div class="battle-side">
+          <span id="battle-boss-name"></span>
+          <span id="battle-boss-hp" class="battle-hearts"></span>
+        </div>
+        <div class="battle-side">
+          <span>Tus vidas</span>
+          <span id="battle-player-lives" class="battle-hearts"></span>
+        </div>
+      </div>
+      <p id="battle-question"></p>
+      <div id="battle-options"></div>
+      <div id="battle-feedback" class="hidden">
+        <p id="battle-feedback-result"></p>
+        <p id="battle-feedback-explanation"></p>
+        <button id="battle-continue">Continuar ⟶</button>
+      </div>
+    </div>
+    <div id="hud-lives"></div>
+    <div id="end-screen" class="hidden">
+      <div id="end-content">
+        <h1 id="end-title"></h1>
+        <p id="end-message"></p>
+        <button id="end-action"></button>
+      </div>
     </div>
     <div id="progress"><div id="bar"></div></div>
     <div id="env-indicator" style="display: none;"></div>
