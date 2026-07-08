@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import Game from '../Game.class';
 
-const LABEL_HEIGHT = 1.55; // altura de la etiqueta sobre el jefe
+const LABEL_MARGIN = 0.45; // separación del centro de la etiqueta sobre la cabeza
 
 export default class BossNPC {
   /**
@@ -94,7 +94,10 @@ export default class BossNPC {
     });
     this.label = new THREE.Sprite(material);
     this.label.scale.set(2.4, 0.6, 1);
-    this.label.position.y = LABEL_HEIGHT;
+    // Altura dinámica: por encima de la cabeza del modelo que sea (el casco
+    // del Knight llega a 2.32; una altura fija quedaba tapada por la malla).
+    const top = new THREE.Box3().setFromObject(this.model).max.y;
+    this.label.position.y = top + LABEL_MARGIN;
     this.model.add(this.label);
   }
 
