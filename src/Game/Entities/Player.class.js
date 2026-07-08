@@ -55,8 +55,11 @@ export default class Player {
         walk: mixer.clipAction(
           THREE.AnimationClip.findByName(clips, 'Walking_A'),
         ),
+        // Running_B (trote): es el único clip de correr sin rebote del hueso
+        // root y dura igual que Idle/Walking_A (1.067s), así los crossfades
+        // no distorsionan la velocidad. Running_A bota el doble y se ve mal.
         run: mixer.clipAction(
-          THREE.AnimationClip.findByName(clips, 'Running_A'),
+          THREE.AnimationClip.findByName(clips, 'Running_B'),
         ),
       },
       current: 'idle',
