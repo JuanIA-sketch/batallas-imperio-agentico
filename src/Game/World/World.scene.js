@@ -62,9 +62,14 @@ export default class World {
     this.encounterSensor = new EncounterSensor(); // trigger 2.5 / rearm 4
     this.encounterBanner = new EncounterBannerUI();
 
-    // Punto de enganche de Fase 3: el BattleSystem reemplazará este listener.
+    // Punto de enganche de Fase 3: el BattleSystem reemplazará estos
+    // listeners. OJO con el EventEmitter del template: los argumentos se
+    // pasan SIN envolver en array — trigger('encounter', boss), no [boss].
     this.game.events.on('encounter', (boss) => {
       this.encounterBanner.show(boss);
+    });
+    this.game.events.on('encounterEnd', () => {
+      this.encounterBanner.hide();
     });
   }
 
@@ -77,9 +82,12 @@ export default class World {
       [], // Fase 3: aquí irán los jefes derrotados
       this.bossScaleById,
     );
-    if (this.encounterSensor.update(nearest) === 'enter') {
+    const signal = this.encounterSensor.update(nearest);
+    if (signal === 'enter') {
       const boss = BOSSES.find((b) => b.id === nearest.id);
-      this.game.events.trigger('encounter', [boss]);
+      this.game.events.trigger('encounter', boss);
+    } else if (signal === 'exit') {
+      this.game.events.trigger('encounterEnd');
     }
   }
 

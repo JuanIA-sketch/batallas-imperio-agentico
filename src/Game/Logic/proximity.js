@@ -41,43 +41,53 @@ export function availableBosses(bosses, defeatedIds = []) {
 }
 
 /**
- * Sensor de encuentro con histéresis: dispara 'enter' UNA vez al entrar en
- * triggerRadius y no vuelve a disparar hasta que el jugador salga de
- * rearmRadius (> triggerRadius), se aleje de todos los jefes, o el jefe más
- * cercano cambie. Evita el spam de encuentros al bordear el radio.
+ * Sensor de encuentro como aviso de proximidad: dispara 'enter' UNA vez al
+ * entrar en triggerRadius y 'exit' UNA vez al alejarse más de rearmRadius
+ * (> triggerRadius, histéresis: el aviso no parpadea al bordear el radio),
+ * al quedarse sin jefe en rango, o al cambiar de jefe. `currentBossId` es el
+ * jefe con aviso activo (null si no hay ninguno).
  */
 export class EncounterSensor {
   constructor({ triggerRadius = 2.5, rearmRadius = 4 } = {}) {
     this.triggerRadius = triggerRadius;
     this.rearmRadius = rearmRadius;
-    this.armed = true;
     this.currentBossId = null;
   }
 
   /**
    * @param {{id: string, distance: number} | null} nearest
-   * @returns {'enter' | null}
+   * @returns {'enter' | 'exit' | null}
    */
   update(nearest) {
-    if (!nearest) {
-      this.armed = true;
+    // Sin aviso activo: solo puede pasar a 'enter'
+    if (this.currentBossId === null) {
+      if (nearest && nearest.distance <= this.triggerRadius) {
+        this.currentBossId = nearest.id;
+        return 'enter';
+      }
       return null;
     }
 
-    if (nearest.id !== this.currentBossId) {
-      this.armed = true;
+    // Aviso activo: puede mantenerse, cambiar de jefe, o salir
+    if (!nearest) {
+      this.currentBossId = null;
+      return 'exit';
     }
 
-    if (this.armed && nearest.distance <= this.triggerRadius) {
-      this.armed = false;
+    if (nearest.id === this.currentBossId) {
+      if (nearest.distance > this.rearmRadius) {
+        this.currentBossId = null;
+        return 'exit';
+      }
+      return null;
+    }
+
+    // Cambió el jefe más cercano
+    if (nearest.distance <= this.triggerRadius) {
       this.currentBossId = nearest.id;
-      return 'enter';
+      return 'enter'; // el aviso cambia directo al nuevo jefe
     }
-
-    if (!this.armed && nearest.distance > this.rearmRadius) {
-      this.armed = true;
-    }
-
-    return null;
+    this.currentBossId = null;
+    return 'exit';
   }
 }

@@ -102,7 +102,7 @@ describe('availableBosses', () => {
   });
 });
 
-describe('EncounterSensor (histéresis)', () => {
+describe('EncounterSensor (aviso de proximidad: enter/exit con histéresis)', () => {
   const near = (d) => ({ id: 'jefe1', distance: d });
 
   it('dispara "enter" UNA sola vez al entrar en triggerRadius', () => {
@@ -113,36 +113,52 @@ describe('EncounterSensor (histéresis)', () => {
     expect(s.update(near(2.4))).toBeNull();
   });
 
-  it('NO se re-arma en la zona intermedia (entre trigger y rearm)', () => {
+  it('en la zona intermedia (entre trigger y rearm) el aviso sigue activo: null', () => {
     const s = new EncounterSensor({ triggerRadius: 2.5, rearmRadius: 4 });
-    s.update(near(2)); // dispara
-    expect(s.update(near(3.5))).toBeNull(); // salió del trigger pero no del rearm
-    expect(s.update(near(2))).toBeNull(); // vuelve a entrar → sigue desarmado
+    s.update(near(2)); // enter
+    expect(s.update(near(3.5))).toBeNull(); // histéresis: no parpadea
+    expect(s.update(near(2))).toBeNull(); // vuelve a acercarse: sin re-disparo
   });
 
-  it('se re-arma al salir del rearmRadius y vuelve a disparar al entrar', () => {
+  it('dispara "exit" UNA sola vez al alejarse más del rearmRadius', () => {
     const s = new EncounterSensor({ triggerRadius: 2.5, rearmRadius: 4 });
-    s.update(near(2)); // dispara
-    expect(s.update(near(5))).toBeNull(); // sale → re-arma
-    expect(s.update(near(2))).toBe('enter'); // dispara de nuevo
+    s.update(near(2)); // enter
+    expect(s.update(near(5))).toBe('exit'); // sale → aviso se cierra
+    expect(s.update(near(5))).toBeNull(); // no repite el exit
   });
 
-  it('sin jefe cerca (null) re-arma el sensor', () => {
+  it('dispara "exit" cuando ya no queda jefe en rango (null)', () => {
     const s = new EncounterSensor({ triggerRadius: 2.5, rearmRadius: 4 });
-    s.update(near(2)); // dispara
-    expect(s.update(null)).toBeNull(); // nadie en rango → re-arma
+    s.update(near(2)); // enter
+    expect(s.update(null)).toBe('exit');
+    expect(s.update(null)).toBeNull();
+  });
+
+  it('tras el exit, volver a acercarse dispara "enter" de nuevo', () => {
+    const s = new EncounterSensor({ triggerRadius: 2.5, rearmRadius: 4 });
+    s.update(near(2)); // enter
+    s.update(near(5)); // exit
     expect(s.update(near(2))).toBe('enter');
   });
 
-  it('cambiar de jefe re-arma: puede disparar por el nuevo', () => {
+  it('pasar directo a otro jefe dentro del trigger dispara "enter" con el nuevo', () => {
     const s = new EncounterSensor({ triggerRadius: 2.5, rearmRadius: 4 });
     expect(s.update({ id: 'jefe1', distance: 2 })).toBe('enter');
     expect(s.update({ id: 'jefe2', distance: 2 })).toBe('enter');
+    expect(s.currentBossId).toBe('jefe2');
   });
 
-  it('expone el id del jefe que disparó', () => {
+  it('si el jefe más cercano cambia pero está fuera del trigger, es "exit"', () => {
+    const s = new EncounterSensor({ triggerRadius: 2.5, rearmRadius: 4 });
+    s.update({ id: 'jefe1', distance: 2 }); // enter
+    expect(s.update({ id: 'jefe2', distance: 3.5 })).toBe('exit');
+  });
+
+  it('currentBossId refleja el jefe activo y queda null tras el exit', () => {
     const s = new EncounterSensor({ triggerRadius: 2.5, rearmRadius: 4 });
     s.update(near(2));
     expect(s.currentBossId).toBe('jefe1');
+    s.update(near(5)); // exit
+    expect(s.currentBossId).toBeNull();
   });
 });
