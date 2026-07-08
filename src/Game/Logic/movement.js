@@ -66,3 +66,20 @@ export function integratePosition(pos, dir, speed, delta) {
 export function isMoving(dir) {
   return Math.hypot(dir.x, dir.z) > EPSILON;
 }
+
+/**
+ * True mientras Shift esté presionado (el teclado guarda e.key en minúsculas).
+ */
+export function isSprinting(keys) {
+  return Boolean(keys.shift);
+}
+
+/**
+ * Estado de locomoción a partir de la dirección y el sprint:
+ * 'idle' si no hay movimiento (el sprint no importa), 'run' si se mueve
+ * con Shift, 'walk' si se mueve sin él. Decide velocidad y animación.
+ */
+export function resolveMovementState(dir, sprinting) {
+  if (!isMoving(dir)) return 'idle';
+  return sprinting ? 'run' : 'walk';
+}

@@ -4,11 +4,16 @@ import {
   computeMoveVector,
   computeFacingAngle,
   integratePosition,
-  isMoving,
+  isSprinting,
+  resolveMovementState,
 } from '../Logic/movement.js';
 
-const WALK_SPEED = 2.5; // unidades por segundo
-const ANIMATION_FADE = 0.25; // segundos de crossfade idle↔walk
+// Velocidades en unidades por segundo — el único lugar donde se ajustan.
+const SPEEDS = {
+  walk: 2.5,
+  run: 5.0,
+};
+const ANIMATION_FADE = 0.25; // segundos de crossfade entre estados
 
 export default class Player {
   constructor() {
@@ -50,6 +55,9 @@ export default class Player {
         walk: mixer.clipAction(
           THREE.AnimationClip.findByName(clips, 'Walking_A'),
         ),
+        run: mixer.clipAction(
+          THREE.AnimationClip.findByName(clips, 'Running_A'),
+        ),
       },
       current: 'idle',
     };
@@ -69,23 +77,23 @@ export default class Player {
 
   update() {
     const delta = this.time.delta;
+    const keys = this.game.keyboard.keys;
     const cameraYaw = this.game.camera.controls.getAzimuthalAngle();
-    const dir = computeMoveVector(this.game.keyboard.keys, cameraYaw);
+    const dir = computeMoveVector(keys, cameraYaw);
+    const state = resolveMovementState(dir, isSprinting(keys));
 
-    if (isMoving(dir)) {
+    if (state !== 'idle') {
       const next = integratePosition(
         { x: this.player.position.x, z: this.player.position.z },
         dir,
-        WALK_SPEED,
+        SPEEDS[state],
         delta,
       );
       this.player.position.x = next.x;
       this.player.position.z = next.z;
       this.player.rotation.y = computeFacingAngle(dir);
-      this.setAnimationState('walk');
-    } else {
-      this.setAnimationState('idle');
     }
+    this.setAnimationState(state);
 
     this.animation.mixer.update(delta);
   }

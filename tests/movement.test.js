@@ -4,6 +4,8 @@ import {
   computeFacingAngle,
   integratePosition,
   isMoving,
+  isSprinting,
+  resolveMovementState,
 } from '../src/Game/Logic/movement.js';
 
 /**
@@ -139,6 +141,43 @@ describe('integratePosition', () => {
     const pos = { x: 1, z: 1 };
     integratePosition(pos, { x: 1, z: 0 }, 2, 0.5);
     expect(pos).toEqual({ x: 1, z: 1 });
+  });
+});
+
+describe('isSprinting', () => {
+  it('shift presionado → true', () => {
+    expect(isSprinting(keys('shift'))).toBe(true);
+  });
+
+  it('sin shift → false', () => {
+    expect(isSprinting({})).toBe(false);
+    expect(isSprinting(keys('w', 'd'))).toBe(false);
+  });
+
+  it('shift soltado (false explícito en el mapa de teclas) → false', () => {
+    expect(isSprinting({ shift: false, w: true })).toBe(false);
+  });
+});
+
+describe('resolveMovementState', () => {
+  const still = { x: 0, z: 0 };
+  const walking = { x: 0, z: -1 };
+
+  it('sin movimiento → idle, aunque shift esté presionado', () => {
+    expect(resolveMovementState(still, false)).toBe('idle');
+    expect(resolveMovementState(still, true)).toBe('idle');
+  });
+
+  it('moviéndose sin sprint → walk', () => {
+    expect(resolveMovementState(walking, false)).toBe('walk');
+  });
+
+  it('moviéndose con sprint → run', () => {
+    expect(resolveMovementState(walking, true)).toBe('run');
+  });
+
+  it('ruido numérico diminuto cuenta como quieto → idle', () => {
+    expect(resolveMovementState({ x: 1e-12, z: 0 }, true)).toBe('idle');
   });
 });
 
