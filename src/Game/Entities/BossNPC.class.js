@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import Game from '../Game.class';
+import { SCALE_BY_LEVEL } from '../Logic/bossPlacement.js';
 
 const LABEL_MARGIN = 0.45; // separación del centro de la etiqueta sobre la cabeza
 
@@ -29,6 +30,10 @@ export default class BossNPC {
     // Los jefes comparten 4 GLBs: SkeletonUtils.clone es obligatorio para
     // clonar SkinnedMesh (un .clone() normal deja los huesos compartidos).
     this.model = cloneSkinned(resource.scene);
+    // Origen del modelo en los pies: la escala crece hacia arriba y el jefe
+    // queda plantado en el suelo sin flotar ni enterrarse.
+    this.scaleFactor = SCALE_BY_LEVEL[this.data.nivel];
+    this.model.scale.setScalar(this.scaleFactor);
     this.model.position.set(position.x, 0, position.z);
     // Mirando hacia el spawn (origen), que es de donde llega el jugador
     this.model.rotation.y = Math.atan2(-position.x, -position.z);
@@ -93,11 +98,15 @@ export default class BossNPC {
       depthWrite: false,
     });
     this.label = new THREE.Sprite(material);
-    this.label.scale.set(2.4, 0.6, 1);
+    // La etiqueta es hija del modelo escalado: se compensa con 1/escala para
+    // que su tamaño y margen queden constantes en unidades de mundo.
+    const s = this.scaleFactor;
+    this.label.scale.set(2.4 / s, 0.6 / s, 1);
     // Altura dinámica: por encima de la cabeza del modelo que sea (el casco
     // del Knight llega a 2.32; una altura fija quedaba tapada por la malla).
+    // Box3 se mide en mundo (ya escalado); se divide por s al volver a local.
     const top = new THREE.Box3().setFromObject(this.model).max.y;
-    this.label.position.y = top + LABEL_MARGIN;
+    this.label.position.y = (top + LABEL_MARGIN) / s;
     this.model.add(this.label);
   }
 

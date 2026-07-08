@@ -8,6 +8,12 @@
  * arranca con un offset distinto para que no queden alineados radialmente.
  */
 
+// Escala visual por nivel de dificultad — el único lugar donde se calibra.
+// Los modelos KayKit tienen el origen en los pies: escalar no los despega
+// del suelo. Nivel 0 (minions) tamaño normal; los pesados de la niebla,
+// imponentes.
+export const SCALE_BY_LEVEL = { 0: 1.0, 1: 1.35, 2: 1.8 };
+
 export const DEFAULT_PLACEMENT = {
   // Radios elegidos contra la niebla Fog(near=15, far=60):
   // nivel 0 → 10 (0% fog, visibles desde el spawn)

@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   computeBossPositions,
   DEFAULT_PLACEMENT,
+  SCALE_BY_LEVEL,
 } from '../src/Game/Logic/bossPlacement.js';
 
 /**
@@ -86,6 +87,15 @@ describe('computeBossPositions', () => {
         expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThanOrEqual(8);
       }
     }
+  });
+
+  it('la escala visual crece con el nivel: minions normales, pesados los más grandes', () => {
+    expect(SCALE_BY_LEVEL[0]).toBeLessThan(SCALE_BY_LEVEL[1]);
+    expect(SCALE_BY_LEVEL[1]).toBeLessThan(SCALE_BY_LEVEL[2]);
+    // nivel 0 en tamaño normal (no encogidos)
+    expect(SCALE_BY_LEVEL[0]).toBeGreaterThanOrEqual(1);
+    // hay escala definida para cada nivel del juego
+    expect(Object.keys(SCALE_BY_LEVEL).sort()).toEqual(['0', '1', '2']);
   });
 
   it('es determinista: misma entrada, mismas posiciones', () => {
