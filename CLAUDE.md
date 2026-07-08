@@ -48,7 +48,47 @@ npm run build        # build de producción (dist/)
 npm test             # correr tests una vez (npm run test:watch = modo watch)
 ```
 
-## Estado del proyecto (actualizado: cierre de Fase 2, jul 2026)
+## Estado del proyecto (actualizado: cierre de Fase 3, jul 2026)
+
+**✅ Fase 3 COMPLETA — sistema de batalla (bucle jugable completo):**
+
+- **Mecánica**: pulsar **E** sobre el aviso de proximidad inicia la batalla.
+  3 preguntas fijas por jefe (fácil→media→aplicación): acierto = jefe −1 HP,
+  fallo = jugador −1 vida. Solo cae con los 3 aciertos; con un fallo sobrevive
+  (retreat, reintentable con **HP completo** — batallas autocontenidas, sin
+  memoria de daño). Cada respuesta muestra su `explicacion`.
+- **Vidas y respawn** (decisión de Charly): 3 vidas arcade globales; al
+  agotarse NO se recarga la página — pantalla "Has caído" → respawn en el
+  spawn con vidas restauradas y **los jefes derrotados siguen derrotados**.
+  Persistencia en sessionStorage (`sessionState.js`: avatar + derrotados,
+  sobrevive a F5). Los 10 derrotados → "Maestro del Imperio Agéntico".
+- **Lógica pura TDD**: `battleMachine.js` (reducer intro→question⇄resolving→
+  victory/retreat/defeat, con invariante de las 8 combinaciones de respuestas)
+  y `gameProgress.js` (vidas, derrotados, respawn, game over/complete).
+- **Contenido**: `question-bank.json` con las 30 preguntas (10×3) +
+  `validateQuestionBank` cruzada contra bosses.json (cobertura, orden de
+  niveles, correcta en rango, explicaciones). Fase 4 revisa calidad/curva.
+- **Animaciones de combate**: `animator.js` (one-shots por nombre + fallback,
+  onFinish por evento `finished`); Player/BossNPC ganan `playBattleClip`,
+  `faceTowards`; jefe muere con `Death_C_Skeletons` y queda en el suelo.
+  `game.battleActive` congela movimiento/encuentros SIN pausar el render.
+- **Orquestación**: `Battle/BattleSystem.class.js` conecta máquina pura + UI
+  (`BattleUI`, `Hud` con vidas persistentes y pantalla final) + progreso.
+  Jefes derrotados no se instancian al cargar ni disparan encuentros.
+- **123 tests Vitest**. Commits: `3b1daf0` gameProgress · `62c28f1`
+  battleMachine · `eaa7fa1` respawn · `8ca6723` banco preguntas · `e1d35f2`
+  animaciones combate · `42452fa` battle UI/HUD · `286dde8` BattleSystem.
+
+**⏭️ Siguiente: Fase 4 — contenido completo.** Revisión pedagógica de las 30
+preguntas (curva fácil→media→aplicación validada con ojos humanos, no solo
+con el validador), explicaciones afinadas, y jugar los 10 jefes de punta a
+punta. Demo: recorrer y derrotar varios jefes seguidos. Luego Fase 5: pulido
+(audio CC0, pantallas, NOTICE final) y publicación (deploy Vercel + repo,
+**push manual solo con confirmación de Charly**).
+
+---
+
+### Historial: Fase 2 (cerrada)
 
 **✅ Fase 2 COMPLETA — selección de personaje + jefes en el mundo:**
 
@@ -62,10 +102,10 @@ npm test             # correr tests una vez (npm run test:watch = modo watch)
   y escala visual `SCALE_BY_LEVEL = {0: 1.0, 1: 1.35, 2: 1.8}`.
 - **Trigger de encuentro**: `EncounterSensor` con histéresis (2.5/4, distancias
   normalizadas por escala del jefe) emite `'enter'`/`'exit'`; World dispara
-  `game.events.trigger('encounter', boss)` y `trigger('encounterEnd')` → hoy
-  un aviso de proximidad que aparece/desaparece solo. **Fase 3 se suscribe a
-  esos dos eventos.** OJO: el EventEmitter del template pasa los argumentos
-  SIN envolver en array — `trigger('encounter', boss)`, nunca `[boss]`.
+  `game.events.trigger('encounter', boss)` y `trigger('encounterEnd')` →
+  aviso de proximidad que aparece/desaparece solo (en F3 pasó a ser el prompt
+  "Pulsa E para desafiar"). OJO: el EventEmitter del template pasa los
+  argumentos SIN envolver en array — `trigger('encounter', boss)`, nunca `[boss]`.
 - BossNPC: SkeletonUtils.clone, materiales clonados + tint por jefe, Idle
   desfasada, etiqueta flotante con altura dinámica (Box3) compensada por escala.
 - **75 tests Vitest** (movimiento, colocación, proximidad, validación de
@@ -73,14 +113,6 @@ npm test             # correr tests una vez (npm run test:watch = modo watch)
   `16bbff5` proximidad · `63683b2` contenido · `f76e8c6` jefes en mundo ·
   `f40fca5` fix etiquetas · `0b8eeda` jefes esqueleto · `ec487ed` escala por
   nivel · `8ca6634` selección avatar · `5c9aac8` trigger encuentro.
-
-**⏭️ Siguiente: Fase 3 — sistema de batalla (TDD).** Máquina de estados de
-combate (turno jugador / turno jefe / victoria / derrota), UI de vidas y HP,
-lógica de golpes, carga del banco de preguntas desde JSON. Tests de
-daño/vidas/estados PRIMERO (red→green). El BattleSystem se suscribe al evento
-`'encounter'` de `game.events` (hoy lo consume el banner en World.scene.js).
-Los modelos esqueleto ya traen las animaciones de combate. Demo: batalla
-completa contra 1 jefe. Ver formato del banco de preguntas en el brief §4.
 
 ---
 
