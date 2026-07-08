@@ -121,9 +121,30 @@ describe('contenido real del repo', () => {
     expect(nombres.join(' ')).toMatch(/RAG|Bibliotecario/);
   });
 
-  it('KNOWN_MODELS coincide con los 4 modelos cargados en assets.js', () => {
+  it('KNOWN_MODELS coincide con los 8 modelos cargados en assets.js (4 aventureros + 4 esqueletos)', () => {
     expect(KNOWN_MODELS.sort()).toEqual(
-      ['knightModel', 'barbarianModel', 'mageModel', 'rogueModel'].sort(),
+      [
+        'knightModel',
+        'barbarianModel',
+        'mageModel',
+        'rogueModel',
+        'skeletonWarriorModel',
+        'skeletonMageModel',
+        'skeletonRogueModel',
+        'skeletonMinionModel',
+      ].sort(),
     );
+  });
+
+  it('los jefes usan SOLO modelos de esqueleto (los aventureros son para avatares)', () => {
+    for (const boss of bosses) {
+      expect(boss.model).toMatch(/^skeleton/);
+    }
+  });
+
+  it('los avatares usan SOLO modelos de aventurero', () => {
+    for (const avatar of avatars) {
+      expect(avatar.model).not.toMatch(/^skeleton/);
+    }
   });
 });

@@ -17,5 +17,18 @@ público, sin atribución obligatoria, uso comercial libre).
   Running_A/B, ataques 1H/2H, Hit_A/B, Death_A/B, Cheer, etc.), más las
   miniaturas de muestra del pack (Samples/*.png)
 
+## skeleton_warrior.glb, skeleton_mage.glb, skeleton_rogue.glb, skeleton_minion.glb
+
+- **Pack:** KayKit — Character Pack: Skeletons (v1.0)
+- **Autor:** Kay Lousberg — https://kaylousberg.com
+- **Fuente:** https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Skeletons-1.0
+  (`addons/kaykit_character_pack_skeletons/Characters/gltf/*.glb`)
+- **Licencia:** CC0 — http://creativecommons.org/publicdomain/zero/1.0/
+  (confirmada en el `LICENSE.txt` del pack)
+- **Contenido:** 4 esqueletos low-poly riggeados con textura embebida y 95
+  animaciones por nombre (superset del pack Adventurers: Idle, Walking/Running,
+  ataques, Hit, Death_C_Skeletons, Skeletons_Awaken, Taunt, Spawn, etc.).
+  Usados como modelos base de los 10 jefes.
+
 La atribución a Kay Lousberg no es obligatoria, pero se agradece — por eso
 se menciona aquí y en los créditos del juego.

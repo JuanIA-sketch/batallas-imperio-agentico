@@ -31,6 +31,26 @@ const ASSETS = [
     type: 'gltfModel',
     path: '/assets/models/rogue.glb',
   },
+  {
+    id: 'skeletonWarriorModel',
+    type: 'gltfModel',
+    path: '/assets/models/skeleton_warrior.glb',
+  },
+  {
+    id: 'skeletonMageModel',
+    type: 'gltfModel',
+    path: '/assets/models/skeleton_mage.glb',
+  },
+  {
+    id: 'skeletonRogueModel',
+    type: 'gltfModel',
+    path: '/assets/models/skeleton_rogue.glb',
+  },
+  {
+    id: 'skeletonMinionModel',
+    type: 'gltfModel',
+    path: '/assets/models/skeleton_minion.glb',
+  },
 ];
 
 export default ASSETS;

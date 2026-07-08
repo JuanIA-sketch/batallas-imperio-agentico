@@ -5,10 +5,16 @@
  */
 
 export const KNOWN_MODELS = [
+  // Aventureros (avatares del jugador)
   'knightModel',
   'barbarianModel',
   'mageModel',
   'rogueModel',
+  // Esqueletos (jefes — pack KayKit Skeletons, CC0)
+  'skeletonWarriorModel',
+  'skeletonMageModel',
+  'skeletonRogueModel',
+  'skeletonMinionModel',
 ];
 
 const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;

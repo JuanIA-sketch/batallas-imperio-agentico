@@ -5,7 +5,7 @@
     "concepto": "¿Qué es la Inteligencia Artificial?",
     "nivel": 0,
     "hp": 3,
-    "model": "knightModel",
+    "model": "skeletonMinionModel",
     "tint": "#7ec8ff"
   },
   {
@@ -14,7 +14,7 @@
     "concepto": "¿Qué es un chatbot / asistente de IA?",
     "nivel": 0,
     "hp": 3,
-    "model": "rogueModel",
+    "model": "skeletonMinionModel",
     "tint": "#8fff9e"
   },
   {
@@ -23,7 +23,7 @@
     "concepto": "¿Qué es un prompt (una instrucción)?",
     "nivel": 0,
     "hp": 3,
-    "model": "mageModel",
+    "model": "skeletonMinionModel",
     "tint": "#fff29e"
   },
   {
@@ -32,7 +32,7 @@
     "concepto": "¿Qué es un LLM (modelo de lenguaje)?",
     "nivel": 1,
     "hp": 3,
-    "model": "mageModel",
+    "model": "skeletonMageModel",
     "tint": "#c59eff"
   },
   {
@@ -41,7 +41,7 @@
     "concepto": "¿Qué es un token y la ventana de contexto?",
     "nivel": 1,
     "hp": 3,
-    "model": "rogueModel",
+    "model": "skeletonRogueModel",
     "tint": "#ffb36b"
   },
   {
@@ -50,7 +50,7 @@
     "concepto": "¿Qué es una alucinación de la IA y por qué pasa?",
     "nivel": 1,
     "hp": 3,
-    "model": "barbarianModel",
+    "model": "skeletonMageModel",
     "tint": "#ff8fd0"
   },
   {
@@ -59,7 +59,7 @@
     "concepto": "Coordina y reparte tareas entre agentes",
     "nivel": 2,
     "hp": 3,
-    "model": "knightModel",
+    "model": "skeletonWarriorModel",
     "tint": "#ff6b6b"
   },
   {
@@ -68,7 +68,7 @@
     "concepto": "Recuerda contexto entre conversaciones",
     "nivel": 2,
     "hp": 3,
-    "model": "mageModel",
+    "model": "skeletonMageModel",
     "tint": "#6bfff2"
   },
   {
@@ -77,7 +77,7 @@
     "concepto": "Usa herramientas externas: buscar, ejecutar código, APIs",
     "nivel": 2,
     "hp": 3,
-    "model": "barbarianModel",
+    "model": "skeletonWarriorModel",
     "tint": "#d0a86b"
   },
   {
@@ -86,7 +86,7 @@
     "concepto": "Busca información en fuentes externas antes de responder",
     "nivel": 2,
     "hp": 3,
-    "model": "rogueModel",
+    "model": "skeletonRogueModel",
     "tint": "#a0ff6b"
   }
 ]
