@@ -3,6 +3,7 @@ import {
   createProgress,
   loseLife,
   defeatBoss,
+  respawn,
   isGameOver,
   isGameComplete,
   TOTAL_BOSSES,
@@ -18,6 +19,37 @@ describe('createProgress', () => {
 
   it('acepta un número de vidas personalizado', () => {
     expect(createProgress({ lives: 5 }).lives).toBe(5);
+  });
+
+  it('acepta un set de derrotados inicial (hidratación desde sessionStorage)', () => {
+    const p = createProgress({ defeated: ['umbral', 'escriba'] });
+    expect(p.defeated).toEqual(['umbral', 'escriba']);
+    expect(p.lives).toBe(STARTING_LIVES);
+  });
+});
+
+describe('respawn (game over → volver al spawn, sin perder progreso)', () => {
+  it('restaura las vidas completas', () => {
+    let p = createProgress({ lives: 0 });
+    p = respawn(p);
+    expect(p.lives).toBe(STARTING_LIVES);
+  });
+
+  it('CONSERVA los jefes derrotados', () => {
+    let p = createProgress();
+    p = defeatBoss(p, 'umbral');
+    p = defeatBoss(p, 'oraculo');
+    p = loseLife(loseLife(loseLife(p))); // game over
+    expect(isGameOver(p)).toBe(true);
+    p = respawn(p);
+    expect(p.defeated).toEqual(['umbral', 'oraculo']);
+    expect(isGameOver(p)).toBe(false);
+  });
+
+  it('no muta el progreso original (función pura)', () => {
+    const p = createProgress({ lives: 0 });
+    respawn(p);
+    expect(p.lives).toBe(0);
   });
 });
 
