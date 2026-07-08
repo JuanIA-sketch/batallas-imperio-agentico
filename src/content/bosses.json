@@ -1,0 +1,92 @@
+[
+  {
+    "id": "umbral",
+    "nombre": "El Guardián del Umbral",
+    "concepto": "¿Qué es la Inteligencia Artificial?",
+    "nivel": 0,
+    "hp": 3,
+    "model": "knightModel",
+    "tint": "#7ec8ff"
+  },
+  {
+    "id": "centinela",
+    "nombre": "El Centinela del Chat",
+    "concepto": "¿Qué es un chatbot / asistente de IA?",
+    "nivel": 0,
+    "hp": 3,
+    "model": "rogueModel",
+    "tint": "#8fff9e"
+  },
+  {
+    "id": "escriba",
+    "nombre": "El Escriba",
+    "concepto": "¿Qué es un prompt (una instrucción)?",
+    "nivel": 0,
+    "hp": 3,
+    "model": "mageModel",
+    "tint": "#fff29e"
+  },
+  {
+    "id": "oraculo",
+    "nombre": "El Oráculo",
+    "concepto": "¿Qué es un LLM (modelo de lenguaje)?",
+    "nivel": 1,
+    "hp": 3,
+    "model": "mageModel",
+    "tint": "#c59eff"
+  },
+  {
+    "id": "contador",
+    "nombre": "El Contador",
+    "concepto": "¿Qué es un token y la ventana de contexto?",
+    "nivel": 1,
+    "hp": 3,
+    "model": "rogueModel",
+    "tint": "#ffb36b"
+  },
+  {
+    "id": "alucinador",
+    "nombre": "El Alucinador",
+    "concepto": "¿Qué es una alucinación de la IA y por qué pasa?",
+    "nivel": 1,
+    "hp": 3,
+    "model": "barbarianModel",
+    "tint": "#ff8fd0"
+  },
+  {
+    "id": "orquestador",
+    "nombre": "El Orquestador",
+    "concepto": "Coordina y reparte tareas entre agentes",
+    "nivel": 2,
+    "hp": 3,
+    "model": "knightModel",
+    "tint": "#ff6b6b"
+  },
+  {
+    "id": "memoria",
+    "nombre": "El Guardián de la Memoria",
+    "concepto": "Recuerda contexto entre conversaciones",
+    "nivel": 2,
+    "hp": 3,
+    "model": "mageModel",
+    "tint": "#6bfff2"
+  },
+  {
+    "id": "herrero",
+    "nombre": "El Herrero de Herramientas",
+    "concepto": "Usa herramientas externas: buscar, ejecutar código, APIs",
+    "nivel": 2,
+    "hp": 3,
+    "model": "barbarianModel",
+    "tint": "#d0a86b"
+  },
+  {
+    "id": "bibliotecario",
+    "nombre": "El Bibliotecario (RAG)",
+    "concepto": "Busca información en fuentes externas antes de responder",
+    "nivel": 2,
+    "hp": 3,
+    "model": "rogueModel",
+    "tint": "#a0ff6b"
+  }
+]

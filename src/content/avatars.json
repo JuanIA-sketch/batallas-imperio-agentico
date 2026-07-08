@@ -1,0 +1,26 @@
+[
+  {
+    "id": "knight",
+    "nombre": "Caballero",
+    "model": "knightModel",
+    "thumbnail": "/assets/img/avatars/knight.png"
+  },
+  {
+    "id": "barbarian",
+    "nombre": "Bárbaro",
+    "model": "barbarianModel",
+    "thumbnail": "/assets/img/avatars/barbarian.png"
+  },
+  {
+    "id": "mage",
+    "nombre": "Maga",
+    "model": "mageModel",
+    "thumbnail": "/assets/img/avatars/mage.png"
+  },
+  {
+    "id": "rogue",
+    "nombre": "Pícara",
+    "model": "rogueModel",
+    "thumbnail": "/assets/img/avatars/rogue.png"
+  }
+]
