@@ -16,6 +16,21 @@ const ASSETS = [
     type: 'gltfModel',
     path: '/assets/models/knight.glb',
   },
+  {
+    id: 'barbarianModel',
+    type: 'gltfModel',
+    path: '/assets/models/barbarian.glb',
+  },
+  {
+    id: 'mageModel',
+    type: 'gltfModel',
+    path: '/assets/models/mage.glb',
+  },
+  {
+    id: 'rogueModel',
+    type: 'gltfModel',
+    path: '/assets/models/rogue.glb',
+  },
 ];
 
 export default ASSETS;
