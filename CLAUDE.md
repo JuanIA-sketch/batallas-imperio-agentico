@@ -43,9 +43,38 @@ sin confirmación manual explícita de Charly en ese momento.** Commits locales 
 ```sh
 npm run dev          # servidor de desarrollo (http://localhost:5173)
 npm run dev:debug    # con stats de rendimiento y GUI de debug
-npm run dev:env      # playground aislado para prototipar objetos 3D
+npm run dev:env      # playground aislado (muestra el Knight ciclando animaciones)
 npm run build        # build de producción (dist/)
-npx vitest run       # correr tests una vez (npx vitest = modo watch)
+npm test             # correr tests una vez (npm run test:watch = modo watch)
 ```
 
-Nota: Vitest se instala en Fase 1; hasta entonces `npx vitest` no existe en el proyecto.
+## Estado del proyecto (actualizado: cierre de Fase 1, jul 2026)
+
+**✅ Fase 1 COMPLETA — setup + motor base.** Aprobada por Charly con demo visual:
+
+- Template limpio de CC-BY (players Jade/Nix, Stage, texturas, música, overlay
+  de créditos en index.html) + `NOTICE` Apache-2.0.
+- Personaje **Knight** (KayKit Adventurers, CC0, 76 animaciones por nombre) en
+  `public/assets/models/knight.glb` con su `LICENSE.md`.
+- Camina (WASD/flechas), corre con **Shift** (`SPEEDS` en `Player.class.js`),
+  rota hacia donde se mueve, crossfades idle↔walk↔run suaves.
+- Lógica de movimiento pura en `src/Game/Logic/movement.js` — **31 tests
+  Vitest** (TDD estricto red→green).
+- Chase cam en tercera persona (orbit + zoom del mouse conservados, resize
+  relativo al player).
+- Ajustes con causa raíz investigada: correr usa `Running_B` (Running_A es el
+  único clip que anima el hueso root y botaba) y **niebla lineal**
+  `Fog(0x000000, 15, 60)` — cero fog dentro del rango de zoom (max 10), el
+  personaje nunca se oscurece; el horizonte sigue fundiéndose a negro.
+
+Commits locales de la fase (base `20f3c4f` "Punto inicial"; rama `master`, sin remoto):
+`2ba17ab` Vitest · `7dc3090` Start Fresh · `e838a42` NOTICE · `3f92c46` overlay
+CC-BY · `64b9738` CLAUDE.md · `7910439` Knight CC0 · `2ec63c7` lógica movimiento
+TDD · `8957d25` entidad Player · `a5eac3a` chase cam · `b2dbdbc` sprint Shift ·
+`08b96ac` fix Running_B · `a2dfa33` fix fog lineal.
+
+**⏭️ Siguiente: Fase 2 — selección de personaje + jefes en el mundo.** Pantalla
+de elegir avatar (3–4 personajes del mismo pack KayKit); los 10 jefes colocados
+en el mundo abierto (básicos cerca del spawn y con menos HP, avanzados lejos);
+trigger de encuentro al acercarse a un jefe. Demo: caminar y "chocar" con un
+jefe dispara algo. Ver currículo de jefes y mecánicas en el brief.
