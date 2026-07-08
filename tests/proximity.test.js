@@ -40,6 +40,46 @@ describe('findNearestBossInRange', () => {
   it('con mapa vacío devuelve null', () => {
     expect(findNearestBossInRange({ x: 0, z: 0 }, {}, 10)).toBeNull();
   });
+
+  describe('con escala por jefe (jefes grandes disparan más lejos)', () => {
+    it('un jefe con escala 2 entra en rango a distancia range×2 y reporta distancia normalizada', () => {
+      const positions = { grande: { x: 4, z: 0 } };
+      const scaleById = { grande: 2 };
+      // range 2.5 → alcance efectivo 5; distancia cruda 4 → normalizada 2
+      const hit = findNearestBossInRange(
+        { x: 0, z: 0 },
+        positions,
+        2.5,
+        [],
+        scaleById,
+      );
+      expect(hit.id).toBe('grande');
+      expect(hit.distance).toBeCloseTo(2);
+    });
+
+    it('sin entrada en scaleById, el jefe usa escala 1 (comportamiento actual)', () => {
+      const positions = { normal: { x: 4, z: 0 } };
+      expect(
+        findNearestBossInRange({ x: 0, z: 0 }, positions, 2.5, [], {}),
+      ).toBeNull();
+    });
+
+    it('el más cercano se decide por distancia normalizada, no cruda', () => {
+      const positions = {
+        chico: { x: 2, z: 0 }, // escala 1 → normalizada 2
+        grande: { x: 3, z: 0 }, // escala 2 → normalizada 1.5
+      };
+      const hit = findNearestBossInRange(
+        { x: 0, z: 0 },
+        positions,
+        10,
+        [],
+        { grande: 2 },
+      );
+      expect(hit.id).toBe('grande');
+      expect(hit.distance).toBeCloseTo(1.5);
+    });
+  });
 });
 
 describe('availableBosses', () => {

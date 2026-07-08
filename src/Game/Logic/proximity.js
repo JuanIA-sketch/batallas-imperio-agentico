@@ -9,17 +9,23 @@ export function distanceXZ(a, b) {
 /**
  * Jefe más cercano al jugador dentro de `range`, excluyendo ids indicados
  * (p. ej. jefes ya derrotados). Devuelve { id, distance } o null.
+ *
+ * `scaleById` (opcional): escala visual por jefe. Un jefe con escala s entra
+ * en rango a `range·s` y su `distance` devuelta viene normalizada (cruda/s),
+ * así los umbrales del EncounterSensor valen para todos los tamaños.
  */
 export function findNearestBossInRange(
   playerPos,
   bossPositions,
   range,
   excludeIds = [],
+  scaleById = {},
 ) {
   let nearest = null;
   for (const [id, pos] of Object.entries(bossPositions)) {
     if (excludeIds.includes(id)) continue;
-    const distance = distanceXZ(playerPos, pos);
+    const scale = scaleById[id] ?? 1;
+    const distance = distanceXZ(playerPos, pos) / scale;
     if (distance <= range && (!nearest || distance < nearest.distance)) {
       nearest = { id, distance };
     }

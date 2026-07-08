@@ -5,7 +5,9 @@ import Lighting from './Components/Lighting/Lighting.class';
 import Player from '../Entities/Player.class';
 import BossNPC from '../Entities/BossNPC.class';
 import GizmoHelper from '../Utils/GizmoHelper.class';
-import { computeBossPositions } from '../Logic/bossPlacement.js';
+import EncounterBannerUI from '../UI/EncounterBannerUI.class';
+import { computeBossPositions, SCALE_BY_LEVEL } from '../Logic/bossPlacement.js';
+import { findNearestBossInRange, EncounterSensor } from '../Logic/proximity.js';
 import { validateBosses } from '../Logic/contentValidation.js';
 import BOSSES from '../../content/bosses.json';
 
@@ -51,6 +53,34 @@ export default class World {
     this.bosses = BOSSES.map(
       (data, index) => new BossNPC(data, this.bossPositions[data.id], index),
     );
+
+    // Trigger de encuentro por proximidad (distancias normalizadas por la
+    // escala del jefe: los grandes disparan proporcionalmente más lejos).
+    this.bossScaleById = Object.fromEntries(
+      BOSSES.map((b) => [b.id, SCALE_BY_LEVEL[b.nivel]]),
+    );
+    this.encounterSensor = new EncounterSensor(); // trigger 2.5 / rearm 4
+    this.encounterBanner = new EncounterBannerUI();
+
+    // Punto de enganche de Fase 3: el BattleSystem reemplazará este listener.
+    this.game.events.on('encounter', (boss) => {
+      this.encounterBanner.show(boss);
+    });
+  }
+
+  updateEncounters() {
+    const playerPos = this.player.player.position;
+    const nearest = findNearestBossInRange(
+      playerPos,
+      this.bossPositions,
+      this.encounterSensor.rearmRadius,
+      [], // Fase 3: aquí irán los jefes derrotados
+      this.bossScaleById,
+    );
+    if (this.encounterSensor.update(nearest) === 'enter') {
+      const boss = BOSSES.find((b) => b.id === nearest.id);
+      this.game.events.trigger('encounter', [boss]);
+    }
   }
 
   update() {
@@ -58,6 +88,7 @@ export default class World {
     for (const boss of this.bosses) {
       boss.update();
     }
+    this.updateEncounters();
 
     // Update gizmo to match camera orientation
     if (this.gizmoHelper) {
