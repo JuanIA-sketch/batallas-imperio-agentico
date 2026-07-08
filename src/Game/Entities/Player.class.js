@@ -20,6 +20,8 @@ export default class Player {
     this.modelResource = this.resources.items.knightModel;
     this.setModelInstance();
     this.setAnimation();
+
+    this.game.camera.setFollowTarget(this.player);
   }
 
   setModelInstance() {

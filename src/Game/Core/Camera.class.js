@@ -11,11 +11,29 @@ export default class Camera {
 
     this.idealRatio = 16 / 9;
     this.ratioOverflow = 0;
-    this.initialCameraPosition = new THREE.Vector3(1.75, 1.0, 1.75);
+    this.initialCameraPosition = new THREE.Vector3(0, 2.2, 4);
     this.baseMaxDistance = 10;
+
+    // Chase cam: objeto a seguir y suavizado del target
+    this.followTarget = null;
+    this.followOffset = new THREE.Vector3(0, 1, 0);
+    this.followLerp = 0.15;
+    this._desiredTarget = new THREE.Vector3();
+    this._targetShift = new THREE.Vector3();
 
     this.setPerspectiveCameraInstance(fov, near, far);
     this.setOrbitControls();
+  }
+
+  /**
+   * Activa el modo chase cam: el target de los OrbitControls sigue al
+   * objeto (con offset vertical) y la cámara conserva su offset relativo,
+   * así el mouse sigue orbitando y el zoom sigue funcionando.
+   */
+  setFollowTarget(object3D, offset = new THREE.Vector3(0, 1, 0)) {
+    this.followTarget = object3D;
+    this.followOffset.copy(offset);
+    this.controls.enablePan = false;
   }
 
   setPerspectiveCameraInstance(fov, near, far) {
@@ -46,9 +64,17 @@ export default class Camera {
 
     const baseDistance = this.initialCameraPosition.length();
     const additionalDistance = baseDistance * this.ratioOverflow * 0.27;
-    const direction = this.initialCameraPosition.clone().normalize();
     const newDistance = baseDistance + additionalDistance;
-    const adjustedPosition = direction.multiplyScalar(newDistance);
+
+    // Reposicionar relativo al target actual (no al origen del mundo),
+    // para que un resize no arranque la cámara de encima del player.
+    const direction = this.cameraInstance.position
+      .clone()
+      .sub(this.controls.target)
+      .normalize();
+    const adjustedPosition = this.controls.target
+      .clone()
+      .add(direction.multiplyScalar(newDistance));
 
     this.cameraInstance.position.copy(adjustedPosition);
     this.controls.maxDistance = Math.max(this.baseMaxDistance, newDistance);
@@ -62,6 +88,19 @@ export default class Camera {
   }
 
   update() {
+    if (this.followTarget) {
+      this._desiredTarget
+        .copy(this.followTarget.position)
+        .add(this.followOffset);
+
+      // Mover target y cámara por el mismo delta conserva el offset de
+      // órbita/zoom que el usuario haya elegido con el mouse.
+      this._targetShift.copy(this.controls.target);
+      this.controls.target.lerp(this._desiredTarget, this.followLerp);
+      this._targetShift.subVectors(this.controls.target, this._targetShift);
+      this.cameraInstance.position.add(this._targetShift);
+    }
+
     this.controls.update();
   }
 }
