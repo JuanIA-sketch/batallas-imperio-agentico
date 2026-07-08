@@ -11,6 +11,11 @@ const ASSETS = [
       '/assets/textures/environmentMap/nz.png',
     ],
   },
+  {
+    id: 'knightModel',
+    type: 'gltfModel',
+    path: '/assets/models/knight.glb',
+  },
 ];
 
 export default ASSETS;

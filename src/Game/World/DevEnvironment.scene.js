@@ -22,6 +22,7 @@ export default class DevEnvironment {
     this.setupEnvironment();
     this.setupLighting();
     this.setupTestArea();
+    this.setupKnightShowcase();
     this.setupGizmo();
   }
 
@@ -57,6 +58,77 @@ export default class DevEnvironment {
     const gridHelper = new THREE.GridHelper(20, 20, 0x444444, 0x222222);
     gridHelper.position.y = 0.01; // Slightly above floor to prevent z-fighting
     this.scene.add(gridHelper);
+  }
+
+  /**
+   * Showcase del Knight (KayKit Adventurers, CC0) para verificar el rig:
+   * cicla Idle → Walking_A → Running_A con crossfade cada 3 segundos.
+   * Los clips se buscan por nombre, nunca por índice.
+   */
+  setupKnightShowcase() {
+    const knightResource = this.game.resources.items.knightModel;
+    if (!knightResource) {
+      console.warn('knightModel no está cargado; showcase omitido');
+      return;
+    }
+
+    this.knight = knightResource.scene;
+    this.knight.position.set(1, 0, 0);
+    this.knight.traverse((child) => {
+      if (child.isMesh) {
+        child.castShadow = true;
+        child.receiveShadow = true;
+      }
+    });
+    this.scene.add(this.knight);
+
+    this.knightAnimation = {
+      mixer: new THREE.AnimationMixer(this.knight),
+      clipNames: ['Idle', 'Walking_A', 'Running_A'],
+      currentIndex: 0,
+      timer: 0,
+      secondsPerClip: 3,
+      fadeDuration: 0.4,
+      currentAction: null,
+      clips: knightResource.animations,
+    };
+    this.playKnightClip(this.knightAnimation.clipNames[0]);
+
+    console.log(
+      '🛡️ Knight cargado. Animaciones disponibles:',
+      knightResource.animations.map((a) => a.name),
+    );
+  }
+
+  playKnightClip(name) {
+    const anim = this.knightAnimation;
+    const clip = THREE.AnimationClip.findByName(anim.clips, name);
+    if (!clip) {
+      console.warn(`Animación "${name}" no encontrada en knight.glb`);
+      return;
+    }
+
+    const newAction = anim.mixer.clipAction(clip);
+    newAction.reset();
+    if (anim.currentAction) {
+      newAction.crossFadeFrom(anim.currentAction, anim.fadeDuration, true);
+    }
+    newAction.play();
+    anim.currentAction = newAction;
+  }
+
+  updateKnightShowcase() {
+    const anim = this.knightAnimation;
+    if (!anim) return;
+
+    anim.mixer.update(this.game.time.delta);
+
+    anim.timer += this.game.time.delta;
+    if (anim.timer >= anim.secondsPerClip) {
+      anim.timer = 0;
+      anim.currentIndex = (anim.currentIndex + 1) % anim.clipNames.length;
+      this.playKnightClip(anim.clipNames[anim.currentIndex]);
+    }
   }
 
   setupGizmo() {
@@ -125,6 +197,8 @@ export default class DevEnvironment {
   }
 
   update() {
+    this.updateKnightShowcase();
+
     // Update gizmo to match camera orientation
     if (this.gizmoHelper) {
       this.gizmoHelper.update();
