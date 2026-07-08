@@ -3,7 +3,11 @@ import Game from '../Game.class';
 import Floor from './Components/Floor/Floor.class';
 import Lighting from './Components/Lighting/Lighting.class';
 import Player from '../Entities/Player.class';
+import BossNPC from '../Entities/BossNPC.class';
 import GizmoHelper from '../Utils/GizmoHelper.class';
+import { computeBossPositions } from '../Logic/bossPlacement.js';
+import { validateBosses } from '../Logic/contentValidation.js';
+import BOSSES from '../../content/bosses.json';
 
 export default class World {
   constructor() {
@@ -20,6 +24,7 @@ export default class World {
     this.scene.fog = new THREE.Fog(0x000000, 15, 60);
     this.floor = new Floor();
     this.player = new Player();
+    this.setBosses();
 
     this.lighting = new Lighting({ helperEnabled: false });
 
@@ -40,8 +45,19 @@ export default class World {
     this.gizmoHelper.setMainCamera(this.game.camera.cameraInstance);
   }
 
+  setBosses() {
+    validateBosses(BOSSES); // falla ruidosamente si el contenido está mal
+    this.bossPositions = computeBossPositions(BOSSES);
+    this.bosses = BOSSES.map(
+      (data, index) => new BossNPC(data, this.bossPositions[data.id], index),
+    );
+  }
+
   update() {
     this.player.update();
+    for (const boss of this.bosses) {
+      boss.update();
+    }
 
     // Update gizmo to match camera orientation
     if (this.gizmoHelper) {
