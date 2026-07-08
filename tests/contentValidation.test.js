@@ -2,10 +2,12 @@ import { describe, it, expect } from 'vitest';
 import {
   validateBosses,
   validateAvatars,
+  validateQuestionBank,
   KNOWN_MODELS,
 } from '../src/Game/Logic/contentValidation.js';
 import bosses from '../src/content/bosses.json';
 import avatars from '../src/content/avatars.json';
+import questionBank from '../src/content/question-bank.json';
 
 const validBoss = (over = {}) => ({
   id: 'umbral',
@@ -104,7 +106,86 @@ describe('validateAvatars', () => {
   });
 });
 
+describe('validateQuestionBank', () => {
+  const NIVELES = ['facil', 'media', 'aplicacion'];
+  const bossIds = ['a', 'b'];
+  const someBosses = bossIds.map((id) => ({ id }));
+
+  const validEntry = (jefe) => ({
+    jefe,
+    preguntas: NIVELES.map((nivel, i) => ({
+      nivel,
+      pregunta: `¿Pregunta ${nivel} de ${jefe}?`,
+      opciones: ['Opción A', 'Opción B', 'Opción C'],
+      correcta: i % 3,
+      explicacion: `Explicación ${nivel}.`,
+    })),
+  });
+
+  const validBank = () => bossIds.map(validEntry);
+
+  it('acepta un banco válido con una entrada por jefe', () => {
+    expect(() => validateQuestionBank(validBank(), someBosses)).not.toThrow();
+  });
+
+  it('rechaza si falta un jefe del roster', () => {
+    expect(() =>
+      validateQuestionBank([validEntry('a')], someBosses),
+    ).toThrow(/falta/i);
+  });
+
+  it('rechaza jefes que no existen en bosses.json', () => {
+    const bank = [...validBank(), validEntry('fantasma')];
+    expect(() => validateQuestionBank(bank, someBosses)).toThrow(/fantasma/);
+  });
+
+  it('rechaza si un jefe no tiene exactamente 3 preguntas', () => {
+    const bank = validBank();
+    bank[0].preguntas.pop();
+    expect(() => validateQuestionBank(bank, someBosses)).toThrow(/3/);
+  });
+
+  it('exige la curva fácil → media → aplicación en ese orden', () => {
+    const bank = validBank();
+    [bank[0].preguntas[0], bank[0].preguntas[1]] = [
+      bank[0].preguntas[1],
+      bank[0].preguntas[0],
+    ];
+    expect(() => validateQuestionBank(bank, someBosses)).toThrow(/orden|nivel/i);
+  });
+
+  it('rechaza "correcta" fuera del rango de opciones', () => {
+    const bank = validBank();
+    bank[0].preguntas[0].correcta = 7;
+    expect(() => validateQuestionBank(bank, someBosses)).toThrow(/correcta/i);
+  });
+
+  it('rechaza preguntas con menos de 2 opciones', () => {
+    const bank = validBank();
+    bank[0].preguntas[0].opciones = ['Única'];
+    expect(() => validateQuestionBank(bank, someBosses)).toThrow(/opciones/i);
+  });
+
+  it('rechaza explicaciones vacías (cada golpe enseña algo)', () => {
+    const bank = validBank();
+    bank[0].preguntas[2].explicacion = '';
+    expect(() => validateQuestionBank(bank, someBosses)).toThrow(/explicacion/i);
+  });
+
+  it('rechaza texto de pregunta vacío', () => {
+    const bank = validBank();
+    bank[0].preguntas[1].pregunta = '';
+    expect(() => validateQuestionBank(bank, someBosses)).toThrow(/pregunta/i);
+  });
+});
+
 describe('contenido real del repo', () => {
+  it('question-bank.json es válido y cubre los 10 jefes (30 preguntas)', () => {
+    expect(() => validateQuestionBank(questionBank, bosses)).not.toThrow();
+    const total = questionBank.reduce((n, e) => n + e.preguntas.length, 0);
+    expect(total).toBe(30);
+  });
+
   it('bosses.json es válido', () => {
     expect(() => validateBosses(bosses)).not.toThrow();
   });

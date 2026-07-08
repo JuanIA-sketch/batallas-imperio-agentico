@@ -1,0 +1,382 @@
+[
+  {
+    "jefe": "umbral",
+    "preguntas": [
+      {
+        "nivel": "facil",
+        "pregunta": "¿Qué es la Inteligencia Artificial?",
+        "opciones": [
+          "Un robot con forma humana",
+          "Programas que aprenden a hacer tareas que antes requerían inteligencia humana",
+          "Un buscador de internet más rápido"
+        ],
+        "correcta": 1,
+        "explicacion": "La IA no es un robot ni magia: son programas que aprenden patrones de datos para hacer tareas como escribir, traducir o reconocer imágenes."
+      },
+      {
+        "nivel": "media",
+        "pregunta": "¿Cómo 'aprende' una IA moderna?",
+        "opciones": [
+          "Un programador escribe cada respuesta posible a mano",
+          "Copia respuestas de una base de datos gigante",
+          "Encuentra patrones en enormes cantidades de ejemplos"
+        ],
+        "correcta": 2,
+        "explicacion": "Nadie escribe las respuestas a mano: la IA ve millones de ejemplos y aprende los patrones, como quien aprende un idioma escuchándolo mucho."
+      },
+      {
+        "nivel": "aplicacion",
+        "pregunta": "Tu tía dice: 'la IA piensa y siente como una persona'. ¿Qué le responderías?",
+        "opciones": [
+          "Cierto, por eso puede conversar",
+          "No: reconoce patrones y predice, pero no siente ni entiende como un humano",
+          "Solo las IA más nuevas tienen sentimientos"
+        ],
+        "correcta": 1,
+        "explicacion": "Que converse bien no significa que sienta: la IA predice qué palabras encajan, sin conciencia ni emociones. Parecer no es ser."
+      }
+    ]
+  },
+  {
+    "jefe": "centinela",
+    "preguntas": [
+      {
+        "nivel": "facil",
+        "pregunta": "¿Qué es un chatbot o asistente de IA?",
+        "opciones": [
+          "Un programa con el que conversas escribiendo (o hablando)",
+          "Una persona que responde mensajes muy rápido",
+          "Un virus que se mete en tu WhatsApp"
+        ],
+        "correcta": 0,
+        "explicacion": "Un chatbot es un programa que conversa contigo: le escribes y responde. ChatGPT, Claude o Gemini son ejemplos famosos."
+      },
+      {
+        "nivel": "media",
+        "pregunta": "¿Cuál es la diferencia entre un chatbot de IA y el menú automático de un banco ('marque 1 para...')?",
+        "opciones": [
+          "Ninguna, son lo mismo",
+          "El chatbot de IA entiende lenguaje libre; el menú solo opciones fijas",
+          "El menú del banco es más inteligente"
+        ],
+        "correcta": 1,
+        "explicacion": "El menú solo reconoce opciones predefinidas. Un chatbot de IA entiende tus propias palabras, aunque nadie las haya programado exactamente."
+      },
+      {
+        "nivel": "aplicacion",
+        "pregunta": "Quieres que un asistente de IA te ayude con tu negocio. ¿Cuál es un uso realista hoy?",
+        "opciones": [
+          "Que atienda clientes 24/7 respondiendo preguntas frecuentes",
+          "Que firme contratos legales por ti sin revisarlos",
+          "Que maneje tu dinero sin supervisión"
+        ],
+        "correcta": 0,
+        "explicacion": "Responder preguntas frecuentes es el punto fuerte de un chatbot. Decisiones legales o financieras necesitan siempre supervisión humana."
+      }
+    ]
+  },
+  {
+    "jefe": "escriba",
+    "preguntas": [
+      {
+        "nivel": "facil",
+        "pregunta": "¿Qué es un 'prompt'?",
+        "opciones": [
+          "Un tipo de robot",
+          "La instrucción o mensaje que le das a una IA",
+          "Un error del sistema"
+        ],
+        "correcta": 1,
+        "explicacion": "El prompt es lo que TÚ le escribes a la IA: tu pregunta, tu instrucción. Es el volante con el que la diriges."
+      },
+      {
+        "nivel": "media",
+        "pregunta": "¿Por qué importa cómo escribes tu prompt?",
+        "opciones": [
+          "No importa, la IA adivina lo que quieres",
+          "Porque la IA cobra por palabra",
+          "Porque cuanto más claro el contexto y el objetivo, mejor la respuesta"
+        ],
+        "correcta": 2,
+        "explicacion": "La IA no lee tu mente: trabaja con lo que le das. Contexto claro + objetivo claro = respuesta útil. Basura entra, basura sale."
+      },
+      {
+        "nivel": "aplicacion",
+        "pregunta": "¿Cuál de estos prompts obtendría la MEJOR respuesta?",
+        "opciones": [
+          "'hazme un texto'",
+          "'Escribe un post de 100 palabras para Instagram sobre mi cafetería, tono cercano, para atraer estudiantes'",
+          "'escribe algo bueno sobre café'"
+        ],
+        "correcta": 1,
+        "explicacion": "Ese prompt dice qué (post de 100 palabras), dónde (Instagram), sobre qué (cafetería), cómo (tono cercano) y para quién (estudiantes). Especificidad gana."
+      }
+    ]
+  },
+  {
+    "jefe": "oraculo",
+    "preguntas": [
+      {
+        "nivel": "facil",
+        "pregunta": "¿Qué es un LLM (modelo de lenguaje grande)?",
+        "opciones": [
+          "El 'cerebro' entrenado con muchísimo texto que hay detrás de chatbots como ChatGPT o Claude",
+          "Una enciclopedia digital que busca en internet",
+          "Un traductor automático de idiomas"
+        ],
+        "correcta": 0,
+        "explicacion": "LLM = Large Language Model: un modelo entrenado con cantidades enormes de texto. Es el motor que hace funcionar a los chatbots."
+      },
+      {
+        "nivel": "media",
+        "pregunta": "En el fondo, ¿qué hace un LLM cuando 'escribe'?",
+        "opciones": [
+          "Busca la respuesta en Google y la copia",
+          "Predice cuál es la siguiente palabra más probable, una y otra vez",
+          "Elige frases de una lista escrita por humanos"
+        ],
+        "correcta": 1,
+        "explicacion": "Un LLM es un predictor de texto llevado al extremo: palabra a palabra, elige la que mejor encaja según todo lo que aprendió."
+      },
+      {
+        "nivel": "aplicacion",
+        "pregunta": "Si un LLM se entrenó con datos hasta 2024, ¿qué pasa si le preguntas por una noticia de esta semana?",
+        "opciones": [
+          "La sabrá, porque los LLM saben todo",
+          "No la sabrá (o inventará algo), salvo que pueda buscar en internet",
+          "Se actualiza solo cada noche"
+        ],
+        "correcta": 1,
+        "explicacion": "Un LLM solo 'sabe' lo que vio en su entrenamiento. Para lo nuevo necesita herramientas (como búsqueda web) — o corre el riesgo de inventar."
+      }
+    ]
+  },
+  {
+    "jefe": "contador",
+    "preguntas": [
+      {
+        "nivel": "facil",
+        "pregunta": "¿Qué es un 'token' para una IA?",
+        "opciones": [
+          "Una moneda virtual para pagar la IA",
+          "Los pedacitos de texto (trozos de palabras) con los que la IA lee y escribe",
+          "Una contraseña de seguridad"
+        ],
+        "correcta": 1,
+        "explicacion": "La IA no lee palabras enteras: parte el texto en 'tokens' (trozos). 'Inteligencia' pueden ser 2-3 tokens. Es su unidad de medida."
+      },
+      {
+        "nivel": "media",
+        "pregunta": "¿Qué es la 'ventana de contexto'?",
+        "opciones": [
+          "La pantalla del chatbot",
+          "El tiempo que tarda en responder",
+          "La cantidad máxima de tokens que la IA puede tener presente a la vez"
+        ],
+        "correcta": 2,
+        "explicacion": "Es la 'memoria de trabajo' de la IA: todo lo que puede considerar a la vez (tu conversación, documentos). Si se llena, lo viejo se cae."
+      },
+      {
+        "nivel": "aplicacion",
+        "pregunta": "Llevas horas chateando y la IA 'olvidó' lo que dijiste al principio. ¿Qué pasó?",
+        "opciones": [
+          "La conversación superó la ventana de contexto y lo antiguo quedó fuera",
+          "La IA se aburrió de la conversación",
+          "Es un castigo por usarla gratis"
+        ],
+        "correcta": 0,
+        "explicacion": "Clásico síntoma de ventana llena: la conversación creció más que su memoria de trabajo y el inicio quedó fuera de alcance."
+      }
+    ]
+  },
+  {
+    "jefe": "alucinador",
+    "preguntas": [
+      {
+        "nivel": "facil",
+        "pregunta": "¿Qué es una 'alucinación' de la IA?",
+        "opciones": [
+          "Cuando la IA ve imágenes raras",
+          "Cuando la IA afirma con seguridad algo falso o inventado",
+          "Un virus informático"
+        ],
+        "correcta": 1,
+        "explicacion": "Alucinar es inventar con confianza: datos, fechas, citas o fuentes que suenan perfectas... y son falsas."
+      },
+      {
+        "nivel": "media",
+        "pregunta": "¿Por qué alucinan los LLM?",
+        "opciones": [
+          "Porque los programan para mentir",
+          "Porque generan el texto más probable, no el más verdadero — y a veces lo probable es falso",
+          "Porque tienen fallas eléctricas"
+        ],
+        "correcta": 1,
+        "explicacion": "El LLM optimiza que el texto 'suene bien', no que sea verdad. Cuando no sabe, rellena el hueco con lo que suena plausible."
+      },
+      {
+        "nivel": "aplicacion",
+        "pregunta": "La IA te da una cita legal con número de expediente para tu trámite. ¿Qué haces?",
+        "opciones": [
+          "La uso directo: dio hasta el número de expediente",
+          "Verifico la cita en la fuente oficial antes de usarla",
+          "Le pregunto a la misma IA si está segura"
+        ],
+        "correcta": 1,
+        "explicacion": "Los detalles convincentes NO son prueba de verdad — las alucinaciones vienen con expediente y todo. Verifica en la fuente. (Preguntarle 'si está segura' no basta: puede reafirmar el invento.)"
+      }
+    ]
+  },
+  {
+    "jefe": "orquestador",
+    "preguntas": [
+      {
+        "nivel": "facil",
+        "pregunta": "¿Qué hace principalmente un Agente Orquestador?",
+        "opciones": [
+          "Genera imágenes",
+          "Coordina tareas entre otros agentes especializados",
+          "Guarda archivos"
+        ],
+        "correcta": 1,
+        "explicacion": "Como un director de orquesta: no toca todos los instrumentos, dirige a los que sí."
+      },
+      {
+        "nivel": "media",
+        "pregunta": "¿Por qué usar varios agentes especializados en vez de uno que lo haga todo?",
+        "opciones": [
+          "Porque es más caro y eso da estatus",
+          "Cada especialista hace mejor su parte, y el orquestador une los resultados",
+          "Porque un solo agente es ilegal"
+        ],
+        "correcta": 1,
+        "explicacion": "Igual que en una empresa: especialistas enfocados rinden más que un 'todólogo'. El orquestador reparte y ensambla."
+      },
+      {
+        "nivel": "aplicacion",
+        "pregunta": "Quieres un sistema que investigue un tema, escriba un informe y lo envíe por correo. ¿Cómo lo armaría un orquestador?",
+        "opciones": [
+          "Un solo prompt gigante que lo pida todo a la vez",
+          "Agente investigador → agente redactor → agente de correo, coordinados en secuencia",
+          "Tres chatbots abiertos en tres pestañas"
+        ],
+        "correcta": 1,
+        "explicacion": "Eso ES orquestar: dividir el flujo en pasos, asignar cada uno a un agente especializado y encadenar los resultados."
+      }
+    ]
+  },
+  {
+    "jefe": "memoria",
+    "preguntas": [
+      {
+        "nivel": "facil",
+        "pregunta": "¿Qué aporta la 'memoria' a un agente de IA?",
+        "opciones": [
+          "Recordar información entre conversaciones distintas",
+          "Más velocidad de respuesta",
+          "Batería infinita"
+        ],
+        "correcta": 0,
+        "explicacion": "Sin memoria, cada conversación arranca de cero. Con memoria, el agente recuerda quién eres y qué acordaron la última vez."
+      },
+      {
+        "nivel": "media",
+        "pregunta": "¿En qué se diferencia la memoria persistente de la ventana de contexto?",
+        "opciones": [
+          "Son exactamente lo mismo",
+          "El contexto vive solo durante la conversación; la memoria se guarda fuera y sobrevive entre sesiones",
+          "La memoria es más rápida pero se borra antes"
+        ],
+        "correcta": 1,
+        "explicacion": "El contexto es la mesa de trabajo (se limpia al terminar); la memoria es el archivador (queda guardado para la próxima)."
+      },
+      {
+        "nivel": "aplicacion",
+        "pregunta": "Un cliente vuelve tras un mes y tu agente lo saluda: '¿Cómo va la campaña de la cafetería?'. ¿Qué lo hizo posible?",
+        "opciones": [
+          "Una ventana de contexto gigante que nunca se cierra",
+          "Memoria persistente: guardó datos del cliente y los recuperó al volver",
+          "Casualidad: adivinó que tenía una cafetería"
+        ],
+        "correcta": 1,
+        "explicacion": "Eso es memoria persistente en acción: notas guardadas fuera de la conversación que se recuperan cuando el cliente regresa."
+      }
+    ]
+  },
+  {
+    "jefe": "herrero",
+    "preguntas": [
+      {
+        "nivel": "facil",
+        "pregunta": "¿Qué significa que un agente 'use herramientas'?",
+        "opciones": [
+          "Que necesita un martillo para funcionar",
+          "Que puede accionar cosas externas: buscar en internet, ejecutar código, usar APIs",
+          "Que repara computadoras"
+        ],
+        "correcta": 1,
+        "explicacion": "Las herramientas le dan manos a la IA: en vez de solo hablar, puede buscar, calcular, consultar sistemas y actuar."
+      },
+      {
+        "nivel": "media",
+        "pregunta": "¿Por qué las herramientas hacen más confiable a un agente en tareas como matemáticas o datos actuales?",
+        "opciones": [
+          "Porque le dan más personalidad",
+          "Porque delega en sistemas exactos (calculadora, buscador) en vez de 'predecir' el resultado",
+          "No lo hacen más confiable, solo más lento"
+        ],
+        "correcta": 1,
+        "explicacion": "Un LLM 'adivina' resultados de matemáticas y puede fallar; con una calculadora real o un buscador, el dato viene de una fuente exacta."
+      },
+      {
+        "nivel": "aplicacion",
+        "pregunta": "Le pides a tu agente el clima de mañana en Bogotá y acierta. ¿Qué pasó por detrás?",
+        "opciones": [
+          "El LLM memorizó todos los climas futuros en su entrenamiento",
+          "El agente detectó que necesitaba datos frescos y llamó a una herramienta (API del clima)",
+          "Pura suerte estadística"
+        ],
+        "correcta": 1,
+        "explicacion": "El pronóstico no existe en el entrenamiento: el agente reconoció el hueco y usó una herramienta externa para traer el dato real."
+      }
+    ]
+  },
+  {
+    "jefe": "bibliotecario",
+    "preguntas": [
+      {
+        "nivel": "facil",
+        "pregunta": "¿Qué hace un sistema RAG antes de responder?",
+        "opciones": [
+          "Busca información relevante en fuentes externas (documentos, bases de datos)",
+          "Reinicia el modelo",
+          "Traduce la pregunta al inglés"
+        ],
+        "correcta": 0,
+        "explicacion": "RAG = Retrieval-Augmented Generation: primero RECUPERA información real de tus fuentes, y luego GENERA la respuesta usándola."
+      },
+      {
+        "nivel": "media",
+        "pregunta": "¿Qué problema de los LLM ataca directamente el RAG?",
+        "opciones": [
+          "Que escriben demasiado lento",
+          "Las alucinaciones y el conocimiento desactualizado: responde con TUS documentos reales",
+          "El costo de la electricidad"
+        ],
+        "correcta": 1,
+        "explicacion": "Al anclar la respuesta en documentos reales y actuales, el modelo inventa menos y deja de depender solo de lo que memorizó."
+      },
+      {
+        "nivel": "aplicacion",
+        "pregunta": "Quieres que tu asistente responda sobre los precios de TU catálogo (que cambia cada semana). ¿Cuál es la mejor arquitectura?",
+        "opciones": [
+          "Confiar en que el LLM ya conoce mi catálogo",
+          "RAG: el asistente consulta el catálogo actualizado antes de cada respuesta",
+          "Reentrenar el modelo completo cada semana"
+        ],
+        "correcta": 1,
+        "explicacion": "El LLM no conoce tu catálogo y reentrenar cada semana es carísimo. RAG consulta la fuente viva justo antes de responder: barato y siempre al día."
+      }
+    ]
+  }
+]

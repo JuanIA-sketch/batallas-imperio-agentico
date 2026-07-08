@@ -69,6 +69,61 @@ export function validateBosses(bosses) {
   return true;
 }
 
+const QUESTION_LEVELS = ['facil', 'media', 'aplicacion'];
+
+/**
+ * Valida el banco de preguntas contra el roster de jefes: una entrada por
+ * jefe, exactamente 3 preguntas con curva fácil → media → aplicación,
+ * opciones suficientes, respuesta correcta en rango y explicación presente
+ * (cada golpe es un micro-momento de aprendizaje, brief §4).
+ */
+export function validateQuestionBank(bank, bosses) {
+  if (!Array.isArray(bank)) {
+    throw new Error('questionBank: debe ser un array');
+  }
+
+  const bossIds = bosses.map((b) => b.id);
+  const bankIds = bank.map((e) => e.jefe);
+  for (const id of bossIds) {
+    if (!bankIds.includes(id)) {
+      throw new Error(`questionBank: falta el jefe "${id}"`);
+    }
+  }
+
+  for (const entry of bank) {
+    const tag = `questionBank[${entry.jefe}]`;
+    if (!bossIds.includes(entry.jefe)) {
+      throw new Error(`questionBank: jefe desconocido "${entry.jefe}"`);
+    }
+    if (!Array.isArray(entry.preguntas) || entry.preguntas.length !== 3) {
+      throw new Error(`${tag}: deben ser exactamente 3 preguntas`);
+    }
+    entry.preguntas.forEach((q, i) => {
+      if (q.nivel !== QUESTION_LEVELS[i]) {
+        throw new Error(
+          `${tag}: orden de niveles inválido — posición ${i} es "${q.nivel}", esperado "${QUESTION_LEVELS[i]}"`,
+        );
+      }
+      if (!q.pregunta) throw new Error(`${tag}: pregunta vacía (posición ${i})`);
+      if (!Array.isArray(q.opciones) || q.opciones.length < 2) {
+        throw new Error(`${tag}: opciones insuficientes (posición ${i})`);
+      }
+      if (
+        !Number.isInteger(q.correcta) ||
+        q.correcta < 0 ||
+        q.correcta >= q.opciones.length
+      ) {
+        throw new Error(`${tag}: correcta fuera de rango (posición ${i})`);
+      }
+      if (!q.explicacion) {
+        throw new Error(`${tag}: explicacion vacía (posición ${i})`);
+      }
+    });
+  }
+
+  return true;
+}
+
 export function validateAvatars(avatars) {
   if (!Array.isArray(avatars) || avatars.length < 3 || avatars.length > 4) {
     throw new Error(`avatars: deben ser 3-4 avatares (hay ${avatars?.length})`);
