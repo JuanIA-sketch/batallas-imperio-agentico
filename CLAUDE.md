@@ -61,8 +61,11 @@ npm test             # correr tests una vez (npm run test:watch = modo watch)
   nivel calibrados contra la niebla (r=10 nítidos / 25 siluetas / 40 emergen)
   y escala visual `SCALE_BY_LEVEL = {0: 1.0, 1: 1.35, 2: 1.8}`.
 - **Trigger de encuentro**: `EncounterSensor` con histéresis (2.5/4, distancias
-  normalizadas por escala del jefe); dispara `game.events.trigger('encounter',
-  [boss])` → hoy un banner descartable. **Fase 3 se suscribe a ese evento.**
+  normalizadas por escala del jefe) emite `'enter'`/`'exit'`; World dispara
+  `game.events.trigger('encounter', boss)` y `trigger('encounterEnd')` → hoy
+  un aviso de proximidad que aparece/desaparece solo. **Fase 3 se suscribe a
+  esos dos eventos.** OJO: el EventEmitter del template pasa los argumentos
+  SIN envolver en array — `trigger('encounter', boss)`, nunca `[boss]`.
 - BossNPC: SkeletonUtils.clone, materiales clonados + tint por jefe, Idle
   desfasada, etiqueta flotante con altura dinámica (Box3) compensada por escala.
 - **75 tests Vitest** (movimiento, colocación, proximidad, validación de
