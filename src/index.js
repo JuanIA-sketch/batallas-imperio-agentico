@@ -3,6 +3,7 @@ import ResourceLoader from './Game/Utils/ResourceLoader.class';
 import ASSETS from './Config/assets.js';
 import CharacterSelectUI from './Game/UI/CharacterSelectUI.class';
 import { validateAvatars } from './Game/Logic/contentValidation.js';
+import { loadAvatarId, saveAvatarId } from './Game/Utils/sessionState.js';
 import AVATARS from './content/avatars.json';
 
 const urlParams = new URLSearchParams(window.location.search);
@@ -53,11 +54,17 @@ resources.on('loaded', async () => {
   }
 
   // Selección de avatar antes de crear el juego (el dev env no la necesita).
-  // El click en la card es la interacción que desbloquea el AudioContext.
+  // Persistido en sessionStorage: un F5 no obliga a re-elegir. El click en
+  // la card es la interacción que desbloquea el AudioContext.
   let avatarId = null;
   if (environmentMode !== 'dev') {
     validateAvatars(AVATARS);
-    avatarId = await new CharacterSelectUI(AVATARS).choose();
+    const stored = loadAvatarId();
+    avatarId = AVATARS.some((a) => a.id === stored) ? stored : null;
+    if (!avatarId) {
+      avatarId = await new CharacterSelectUI(AVATARS).choose();
+      saveAvatarId(avatarId);
+    }
   }
 
   // Initialize game but don't start audio yet

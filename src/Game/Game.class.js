@@ -11,6 +11,8 @@ import AudioSettingsUI from './UI/AudioSettingsUI.class';
 import VisibilityManager from './Managers/VisibilityManager.class';
 import KeyboardControls from './Input/Keyboard.class';
 import EventEmitter from './Utils/EventEmitter.class';
+import { createProgress } from './Logic/gameProgress.js';
+import { loadDefeated } from './Utils/sessionState.js';
 
 export default class Game {
   constructor(
@@ -29,9 +31,16 @@ export default class Game {
     // Avatar elegido en la pantalla de selección (null en dev env)
     this.selectedAvatarId = selectedAvatarId;
 
-    // Bus de eventos del juego. Fase 3: el BattleSystem se suscribe a
-    // 'encounter' aquí para arrancar la batalla.
+    // Bus de eventos del juego (encounter/encounterEnd).
     this.events = new EventEmitter();
+
+    // Progreso arcade global: vidas + jefes derrotados (hidratado desde
+    // sessionStorage para sobrevivir a un F5; el respawn no recarga nada).
+    this.progress = createProgress({ defeated: loadDefeated() });
+
+    // true mientras hay batalla: congela movimiento del jugador y detección
+    // de encuentros, pero NO el render loop (las animaciones siguen vivas).
+    this.battleActive = false;
 
     this.isDebugEnabled = debugMode;
     if (this.isDebugEnabled) {

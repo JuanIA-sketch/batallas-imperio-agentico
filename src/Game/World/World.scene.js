@@ -6,8 +6,14 @@ import Player from '../Entities/Player.class';
 import BossNPC from '../Entities/BossNPC.class';
 import GizmoHelper from '../Utils/GizmoHelper.class';
 import EncounterBannerUI from '../UI/EncounterBannerUI.class';
+import Hud from '../UI/Hud.class';
+import BattleSystem from '../Battle/BattleSystem.class';
 import { computeBossPositions, SCALE_BY_LEVEL } from '../Logic/bossPlacement.js';
-import { findNearestBossInRange, EncounterSensor } from '../Logic/proximity.js';
+import {
+  findNearestBossInRange,
+  EncounterSensor,
+  availableBosses,
+} from '../Logic/proximity.js';
 import { validateBosses } from '../Logic/contentValidation.js';
 import BOSSES from '../../content/bosses.json';
 
@@ -50,9 +56,20 @@ export default class World {
   setBosses() {
     validateBosses(BOSSES); // falla ruidosamente si el contenido está mal
     this.bossPositions = computeBossPositions(BOSSES);
-    this.bosses = BOSSES.map(
+    // Los jefes ya derrotados (persistidos en sessionStorage) no reaparecen
+    const alive = availableBosses(BOSSES, this.game.progress.defeated);
+    this.bosses = alive.map(
       (data, index) => new BossNPC(data, this.bossPositions[data.id], index),
     );
+    this.bossNpcById = Object.fromEntries(
+      this.bosses.map((b) => [b.data.id, b]),
+    );
+
+    // HUD de vidas + sistema de batalla
+    this.hud = new Hud();
+    this.hud.updateLives(this.game.progress.lives);
+    this.battleSystem = new BattleSystem({ world: this, hud: this.hud });
+    this._prevE = false;
 
     // Trigger de encuentro por proximidad (distancias normalizadas por la
     // escala del jefe: los grandes disparan proporcionalmente más lejos).
@@ -74,12 +91,14 @@ export default class World {
   }
 
   updateEncounters() {
+    if (this.game.battleActive) return;
+
     const playerPos = this.player.player.position;
     const nearest = findNearestBossInRange(
       playerPos,
       this.bossPositions,
       this.encounterSensor.rearmRadius,
-      [], // Fase 3: aquí irán los jefes derrotados
+      this.game.progress.defeated, // los caídos ya no desafían
       this.bossScaleById,
     );
     const signal = this.encounterSensor.update(nearest);
@@ -89,6 +108,19 @@ export default class World {
     } else if (signal === 'exit') {
       this.game.events.trigger('encounterEnd');
     }
+
+    // Tecla E (flanco de subida) con un aviso activo → arranca la batalla
+    const eDown = Boolean(this.game.keyboard.keys.e);
+    if (eDown && !this._prevE && this.encounterSensor.currentBossId) {
+      const bossId = this.encounterSensor.currentBossId;
+      const boss = BOSSES.find((b) => b.id === bossId);
+      const npc = this.bossNpcById[bossId];
+      if (boss && npc) {
+        this.encounterBanner.hide();
+        this.battleSystem.start(boss, npc);
+      }
+    }
+    this._prevE = eDown;
   }
 
   update() {
