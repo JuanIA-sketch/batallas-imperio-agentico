@@ -11,6 +11,10 @@ const AUDIO_CATEGORIES = {
 /**
  * Default volume settings for each audio category
  */
+// Asset id of the background music to play on start. Null until the game
+// gets its own CC0 soundtrack (Fase 5) — startBGM() is a no-op meanwhile.
+const DEFAULT_BGM_ID = null;
+
 const DEFAULT_VOLUMES = {
   master: 1.0,
   [AUDIO_CATEGORIES.BGM]: 0.5,
@@ -103,15 +107,17 @@ export default class AudioManager {
    * Start the default background music (call after user interaction)
    */
   startBGM() {
+    if (!DEFAULT_BGM_ID) return;
+
     if (this.audioContext && this.audioContext.state === 'suspended') {
       this.audioContext.resume().then(() => {
-        this.play('bgmBrattEveretAlmond', AUDIO_CATEGORIES.BGM, {
+        this.play(DEFAULT_BGM_ID, AUDIO_CATEGORIES.BGM, {
           loop: true,
           fadeIn: 2.0,
         });
       });
     } else {
-      this.play('bgmBrattEveretAlmond', AUDIO_CATEGORIES.BGM, {
+      this.play(DEFAULT_BGM_ID, AUDIO_CATEGORIES.BGM, {
         loop: true,
         fadeIn: 2.0,
       });

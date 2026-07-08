@@ -11,46 +11,6 @@ const ASSETS = [
       '/assets/textures/environmentMap/nz.png',
     ],
   },
-  {
-    id: 'rubberTilesAOMap',
-    type: 'texture',
-    path: ['/assets/textures/rubberTiles/ao_1k.jpg'],
-  },
-  {
-    id: 'rubberTilesNormalMap',
-    type: 'texture',
-    path: ['/assets/textures/rubberTiles/normal_1k.jpg'],
-  },
-  {
-    id: 'rubberTilesDisplacementMap',
-    type: 'texture',
-    path: ['/assets/textures/rubberTiles/displacement_1k.jpg'],
-  },
-  {
-    id: 'rubberTilesDiffuseMap',
-    type: 'texture',
-    path: ['/assets/textures/rubberTiles/diffuse_1k.jpg'],
-  },
-  {
-    id: 'player1Model',
-    type: 'gltfModelDracoCompressed',
-    path: '/assets/models/nix_compressed.glb',
-  },
-  {
-    id: 'player2Model',
-    type: 'gltfModelDracoKTX2Compressed',
-    path: '/assets/models/jade_compressed_KTX2.glb',
-  },
-  {
-    id: 'bgmBrattEveretAlmond',
-    type: 'audio',
-    path: '/assets/audio/bgm/Bratt_Everet_Almond.mp3',
-  },
-  {
-    id: 'sfxNixLaugh',
-    type: 'audio',
-    path: '/assets/audio/sfx/nix_laugh.mp3',
-  },
 ];
 
 export default ASSETS;

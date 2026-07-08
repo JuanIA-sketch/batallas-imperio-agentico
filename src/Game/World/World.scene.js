@@ -2,8 +2,6 @@ import * as THREE from 'three';
 import Game from '../Game.class';
 import Floor from './Components/Floor/Floor.class';
 import Lighting from './Components/Lighting/Lighting.class';
-import Player1 from '../Entities/Player1.class';
-import Player2 from '../Entities/Player2.class';
 import GizmoHelper from '../Utils/GizmoHelper.class';
 
 export default class World {
@@ -16,8 +14,6 @@ export default class World {
      */
     this.scene.fog = new THREE.FogExp2(0x000000, 0.125);
     this.floor = new Floor();
-    this.player1 = new Player1();
-    this.player2 = new Player2();
 
     this.lighting = new Lighting({ helperEnabled: false });
 
@@ -39,9 +35,6 @@ export default class World {
   }
 
   update() {
-    this.player1.update();
-    this.player2.update();
-
     // Update gizmo to match camera orientation
     if (this.gizmoHelper) {
       this.gizmoHelper.update();
