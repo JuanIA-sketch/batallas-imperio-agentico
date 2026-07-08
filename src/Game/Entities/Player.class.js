@@ -7,6 +7,7 @@ import {
   isSprinting,
   resolveMovementState,
 } from '../Logic/movement.js';
+import AVATARS from '../../content/avatars.json';
 
 // Velocidades en unidades por segundo — el único lugar donde se ajustan.
 const SPEEDS = {
@@ -22,7 +23,11 @@ export default class Player {
     this.resources = this.game.resources;
     this.time = this.game.time;
 
-    this.modelResource = this.resources.items.knightModel;
+    // Modelo según el avatar elegido en la pantalla de selección
+    // (Caballero como fallback si no hubo selección).
+    const avatar =
+      AVATARS.find((a) => a.id === this.game.selectedAvatarId) ?? AVATARS[0];
+    this.modelResource = this.resources.items[avatar.model];
     this.setModelInstance();
     this.setAnimation();
 

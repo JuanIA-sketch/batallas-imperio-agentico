@@ -273,6 +273,49 @@ canvas#three {
   }
 }
 
+// Encounter Banner (punto de enganche visual hasta la batalla de Fase 3)
+#encounter-banner {
+  position: fixed;
+  top: 12%;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 520px;
+  width: calc(100% - 40px);
+  padding: 22px 28px;
+  text-align: center;
+  background: rgba(15, 10, 25, 0.92);
+  border: 2px solid #ff6b6b;
+  border-radius: 14px;
+  box-shadow: 0 0 40px rgba(255, 107, 107, 0.35);
+  backdrop-filter: blur(8px);
+  z-index: 200;
+  transition: all 0.25s ease;
+
+  &.hidden {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateX(-50%) translateY(-16px);
+  }
+
+  h2 {
+    color: #ff6b6b;
+    font-size: 26px;
+    margin-bottom: 8px;
+  }
+
+  p {
+    color: rgba(255, 255, 255, 0.85);
+    font-size: 16px;
+    margin-bottom: 6px;
+  }
+
+  .encounter-hint {
+    color: rgba(255, 255, 255, 0.45);
+    font-size: 12px;
+    margin-top: 10px;
+  }
+}
+
 // Start Game Overlay
 #start-overlay {
   position: fixed;
@@ -305,6 +348,51 @@ canvas#three {
     font-weight: 700;
     margin-bottom: 40px;
     text-shadow: 0 2px 20px rgba(0, 0, 0, 0.5);
+  }
+
+  #select-subtitle {
+    color: rgba(255, 255, 255, 0.7);
+    font-size: 18px;
+    margin-bottom: 28px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  #avatar-cards {
+    display: flex;
+    gap: 20px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .avatar-card {
+    cursor: pointer;
+    width: 160px;
+    padding: 14px;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 2px solid rgba(255, 255, 255, 0.15);
+    transition: all 0.2s ease;
+
+    img {
+      width: 100%;
+      border-radius: 10px;
+      display: block;
+    }
+
+    .avatar-name {
+      color: white;
+      font-size: 17px;
+      font-weight: 600;
+      margin-top: 10px;
+    }
+
+    &:hover {
+      transform: translateY(-6px);
+      border-color: #667eea;
+      background: rgba(102, 126, 234, 0.18);
+      box-shadow: 0 8px 30px rgba(102, 126, 234, 0.35);
+    }
   }
 
   #start-game-btn {

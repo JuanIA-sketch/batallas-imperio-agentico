@@ -12,12 +12,21 @@ import VisibilityManager from './Managers/VisibilityManager.class';
 import KeyboardControls from './Input/Keyboard.class';
 
 export default class Game {
-  constructor(canvas, resources, debugMode, environmentMode = 'game') {
+  constructor(
+    canvas,
+    resources,
+    debugMode,
+    environmentMode = 'game',
+    selectedAvatarId = null,
+  ) {
     // Singleton
     if (Game.instance) {
       return Game.instance;
     }
     Game.instance = this;
+
+    // Avatar elegido en la pantalla de selección (null en dev env)
+    this.selectedAvatarId = selectedAvatarId;
 
     this.isDebugEnabled = debugMode;
     if (this.isDebugEnabled) {

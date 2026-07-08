@@ -8,6 +8,18 @@
     <title>Threejs Gamedev Template</title>
   </head>
   <body>
+    <div id="start-overlay">
+      <div id="start-content">
+        <h1>Batallas del Imperio Agéntico</h1>
+        <p id="select-subtitle">Elige tu personaje</p>
+        <div id="avatar-cards"></div>
+      </div>
+    </div>
+    <div id="encounter-banner" class="hidden">
+      <h2 id="encounter-title"></h2>
+      <p id="encounter-concept"></p>
+      <p class="encounter-hint">La batalla llega en la Fase 3 — pulsa Esc o haz click para seguir explorando</p>
+    </div>
     <div id="progress"><div id="bar"></div></div>
     <div id="env-indicator" style="display: none;"></div>
     <canvas id="three"></canvas>

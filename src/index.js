@@ -1,6 +1,9 @@
 import Game from './Game/Game.class';
 import ResourceLoader from './Game/Utils/ResourceLoader.class';
 import ASSETS from './Config/assets.js';
+import CharacterSelectUI from './Game/UI/CharacterSelectUI.class';
+import { validateAvatars } from './Game/Logic/contentValidation.js';
+import AVATARS from './content/avatars.json';
 
 const urlParams = new URLSearchParams(window.location.search);
 const isDebugMode =
@@ -28,7 +31,7 @@ resources.on('error', ({ id, url, itemsLoaded, itemsTotal }) => {
   );
 });
 
-resources.on('loaded', () => {
+resources.on('loaded', async () => {
   if (isDebugMode) {
     if (Object.keys(resources.items).length) {
       console.log('✅ All assets are loaded. Initializing game…!');
@@ -49,12 +52,21 @@ resources.on('loaded', () => {
     console.log('💡 Tip: Remove ?env=dev from URL to switch to game mode');
   }
 
+  // Selección de avatar antes de crear el juego (el dev env no la necesita).
+  // El click en la card es la interacción que desbloquea el AudioContext.
+  let avatarId = null;
+  if (environmentMode !== 'dev') {
+    validateAvatars(AVATARS);
+    avatarId = await new CharacterSelectUI(AVATARS).choose();
+  }
+
   // Initialize game but don't start audio yet
   const game = new Game(
     document.getElementById('three'),
     resources,
     isDebugMode,
     environmentMode,
+    avatarId,
   );
 
   // Handle start button click
