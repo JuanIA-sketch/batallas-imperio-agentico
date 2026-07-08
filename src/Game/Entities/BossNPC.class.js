@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import Game from '../Game.class';
 import { SCALE_BY_LEVEL } from '../Logic/bossPlacement.js';
+import { playOneShot, crossFadeToLoop } from '../Utils/animator.js';
 
 const LABEL_MARGIN = 0.45; // separación del centro de la etiqueta sobre la cabeza
 
@@ -53,17 +54,58 @@ export default class BossNPC {
   }
 
   setAnimation(index) {
-    this.animation = {
-      mixer: new THREE.AnimationMixer(this.model),
-    };
+    const mixer = new THREE.AnimationMixer(this.model);
     const clip = THREE.AnimationClip.findByName(
       this.modelResource.animations,
       'Idle',
     );
-    const action = this.animation.mixer.clipAction(clip);
-    action.play();
+    const idleAction = mixer.clipAction(clip);
+    idleAction.play();
     // Desfase determinista por índice: que los 10 no respiren sincronizados
-    action.time = (index * 0.37) % clip.duration;
+    idleAction.time = (index * 0.37) % clip.duration;
+
+    this.animation = { mixer, idleAction, activeAction: idleAction };
+  }
+
+  /**
+   * Clip de combate una sola vez (Taunt, ataque, Hit, Death) por nombre +
+   * fallback. Con returnToIdle vuelve solo al Idle al terminar.
+   */
+  playBattleClip(name, { fallbackName, onFinish, returnToIdle = true } = {}) {
+    const action = playOneShot({
+      mixer: this.animation.mixer,
+      clips: this.modelResource.animations,
+      name,
+      fallbackName,
+      fromAction: this.animation.activeAction,
+      onFinish: () => {
+        if (returnToIdle) {
+          this.animation.activeAction = crossFadeToLoop(
+            this.animation.idleAction,
+            this.animation.activeAction,
+          );
+        }
+        onFinish?.();
+      },
+    });
+    if (action) this.animation.activeAction = action;
+  }
+
+  /** Muerte: el esqueleto cae y se queda en el suelo (clamp, sin volver a Idle). */
+  die(onFinish) {
+    this.playBattleClip('Death_C_Skeletons', {
+      fallbackName: 'Death_A',
+      returnToIdle: false,
+      onFinish,
+    });
+  }
+
+  /** Gira el jefe para encarar un punto del plano XZ (al jugador en batalla). */
+  faceTowards(x, z) {
+    this.model.rotation.y = Math.atan2(
+      x - this.model.position.x,
+      z - this.model.position.z,
+    );
   }
 
   setLabel() {

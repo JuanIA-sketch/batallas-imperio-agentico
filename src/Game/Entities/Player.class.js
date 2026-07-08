@@ -8,6 +8,7 @@ import {
   resolveMovementState,
 } from '../Logic/movement.js';
 import AVATARS from '../../content/avatars.json';
+import { playOneShot, crossFadeToLoop } from '../Utils/animator.js';
 
 // Velocidades en unidades por segundo — el único lugar donde se ajustan.
 const SPEEDS = {
@@ -68,23 +69,79 @@ export default class Player {
         ),
       },
       current: 'idle',
+      activeAction: null,
     };
     this.animation.actions.idle.play();
+    this.animation.activeAction = this.animation.actions.idle;
   }
 
   setAnimationState(state) {
     if (state === this.animation.current) return;
 
     const next = this.animation.actions[state];
-    const prev = this.animation.actions[this.animation.current];
     next.reset();
-    next.crossFadeFrom(prev, ANIMATION_FADE, true);
+    next.crossFadeFrom(this.animation.activeAction, ANIMATION_FADE, true);
     next.play();
     this.animation.current = state;
+    this.animation.activeAction = next;
+  }
+
+  /**
+   * Clip de combate una sola vez (ataque, hit, muerte) por nombre + fallback.
+   * Con returnToIdle vuelve solo al Idle al terminar.
+   */
+  playBattleClip(name, { fallbackName, onFinish, returnToIdle = true } = {}) {
+    const action = playOneShot({
+      mixer: this.animation.mixer,
+      clips: this.modelResource.animations,
+      name,
+      fallbackName,
+      fromAction: this.animation.activeAction,
+      onFinish: () => {
+        if (returnToIdle) this.resetToIdle();
+        onFinish?.();
+      },
+    });
+    if (action) {
+      this.animation.current = 'oneShot';
+      this.animation.activeAction = action;
+    }
+  }
+
+  /** Vuelve al Idle desde cualquier acción (one-shot clavado incluido). */
+  resetToIdle() {
+    this.animation.activeAction = crossFadeToLoop(
+      this.animation.actions.idle,
+      this.animation.activeAction,
+      ANIMATION_FADE,
+    );
+    this.animation.current = 'idle';
+  }
+
+  /** Gira el personaje para mirar hacia un punto del plano XZ. */
+  faceTowards(x, z) {
+    this.player.rotation.y = Math.atan2(
+      x - this.player.position.x,
+      z - this.player.position.z,
+    );
+  }
+
+  /** Respawn: vuelve al punto de spawn, de pie y en Idle. */
+  respawnAtOrigin() {
+    this.player.position.set(0, 0, 0);
+    this.player.rotation.y = 0;
+    this.resetToIdle();
   }
 
   update() {
     const delta = this.time.delta;
+
+    // En batalla el movimiento se congela pero las animaciones siguen vivas
+    if (this.game.battleActive) {
+      this.animation.mixer.update(delta);
+      return;
+    }
+
     const keys = this.game.keyboard.keys;
     const cameraYaw = this.game.camera.controls.getAzimuthalAngle();
     const dir = computeMoveVector(keys, cameraYaw);
