@@ -48,7 +48,40 @@ npm run build        # build de producción (dist/)
 npm test             # correr tests una vez (npm run test:watch = modo watch)
 ```
 
-## Estado del proyecto (actualizado: cierre de Fase 1, jul 2026)
+## Estado del proyecto (actualizado: cierre de Fase 2, jul 2026)
+
+**✅ Fase 2 COMPLETA — selección de personaje + jefes en el mundo:**
+
+- **Selección de avatar**: overlay al iniciar con 4 cards (Caballero, Bárbaro,
+  Maga, Pícara — pack KayKit Adventurers CC0, miniaturas del propio pack);
+  el click desbloquea el AudioContext y el Player carga el modelo elegido.
+- **10 jefes esqueleto** (pack KayKit Skeletons CC0 verificado, 95 animaciones
+  por nombre — incluye ataques/Hit/Death_C_Skeletons/Awaken para Fase 3) en
+  `src/content/bosses.json`, colocados por `bossPlacement.js`: anillos por
+  nivel calibrados contra la niebla (r=10 nítidos / 25 siluetas / 40 emergen)
+  y escala visual `SCALE_BY_LEVEL = {0: 1.0, 1: 1.35, 2: 1.8}`.
+- **Trigger de encuentro**: `EncounterSensor` con histéresis (2.5/4, distancias
+  normalizadas por escala del jefe); dispara `game.events.trigger('encounter',
+  [boss])` → hoy un banner descartable. **Fase 3 se suscribe a ese evento.**
+- BossNPC: SkeletonUtils.clone, materiales clonados + tint por jefe, Idle
+  desfasada, etiqueta flotante con altura dinámica (Box3) compensada por escala.
+- **75 tests Vitest** (movimiento, colocación, proximidad, validación de
+  contenido). Commits de la fase: `7382b9d` avatares CC0 · `2bd5a73` placement ·
+  `16bbff5` proximidad · `63683b2` contenido · `f76e8c6` jefes en mundo ·
+  `f40fca5` fix etiquetas · `0b8eeda` jefes esqueleto · `ec487ed` escala por
+  nivel · `8ca6634` selección avatar · `5c9aac8` trigger encuentro.
+
+**⏭️ Siguiente: Fase 3 — sistema de batalla (TDD).** Máquina de estados de
+combate (turno jugador / turno jefe / victoria / derrota), UI de vidas y HP,
+lógica de golpes, carga del banco de preguntas desde JSON. Tests de
+daño/vidas/estados PRIMERO (red→green). El BattleSystem se suscribe al evento
+`'encounter'` de `game.events` (hoy lo consume el banner en World.scene.js).
+Los modelos esqueleto ya traen las animaciones de combate. Demo: batalla
+completa contra 1 jefe. Ver formato del banco de preguntas en el brief §4.
+
+---
+
+### Historial: Fase 1 (cerrada)
 
 **✅ Fase 1 COMPLETA — setup + motor base.** Aprobada por Charly con demo visual:
 
@@ -73,8 +106,3 @@ CC-BY · `64b9738` CLAUDE.md · `7910439` Knight CC0 · `2ec63c7` lógica movimi
 TDD · `8957d25` entidad Player · `a5eac3a` chase cam · `b2dbdbc` sprint Shift ·
 `08b96ac` fix Running_B · `a2dfa33` fix fog lineal.
 
-**⏭️ Siguiente: Fase 2 — selección de personaje + jefes en el mundo.** Pantalla
-de elegir avatar (3–4 personajes del mismo pack KayKit); los 10 jefes colocados
-en el mundo abierto (básicos cerca del spawn y con menos HP, avanzados lejos);
-trigger de encuentro al acercarse a un jefe. Demo: caminar y "chocar" con un
-jefe dispara algo. Ver currículo de jefes y mecánicas en el brief.
