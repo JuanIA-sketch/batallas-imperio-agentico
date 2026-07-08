@@ -13,7 +13,11 @@ export default class World {
     /**
      * Scene objects
      */
-    this.scene.fog = new THREE.FogExp2(0x000000, 0.125);
+    // Niebla lineal: cero efecto bajo near=15 (el zoom máximo de la chase cam
+    // es 10, así el personaje nunca se oscurece) y funde el horizonte del
+    // piso hacia el negro entre 15 y 60. FogExp2 con densidad 0.125 (del
+    // template) oscurecía al personaje hasta un 79% al alejar el zoom.
+    this.scene.fog = new THREE.Fog(0x000000, 15, 60);
     this.floor = new Floor();
     this.player = new Player();
 
