@@ -48,7 +48,7 @@ npm run build        # build de producción (dist/)
 npm test             # correr tests una vez (npm run test:watch = modo watch)
 ```
 
-## Estado del proyecto (actualizado: cierre de Fase 3, jul 2026)
+## Estado del proyecto (actualizado: Fase 3 CERRADA, 9-jul-2026)
 
 **✅ Fase 3 COMPLETA — sistema de batalla (bucle jugable completo):**
 
@@ -79,33 +79,49 @@ npm test             # correr tests una vez (npm run test:watch = modo watch)
   battleMachine · `eaa7fa1` respawn · `8ca6723` banco preguntas · `e1d35f2`
   animaciones combate · `42452fa` battle UI/HUD · `286dde8` BattleSystem.
 
-**🔶 Remate de Fase 3 — estado exacto de los 4 ajustes pedidos por Charly
-(sesión 9-jul-2026):**
+**✅ Remate de Fase 3 — los 4 ajustes pedidos por Charly (sesión 9-jul-2026),
+todos HECHOS. Fase 3 CERRADA con 165 tests verdes:**
 
-1. ✅ **HECHO** — Barajar opciones de respuesta por batalla (`7ab2f05`):
+1. ✅ Barajar opciones de respuesta por batalla (`7ab2f05`):
    `Logic/shuffle.js` (Fisher-Yates puro, TDD 8 tests), cableado en
    `BattleSystem.questionsFor`. battleMachine intacta.
-2. ✅ **HECHO** — Golpes épicos + fatality (`e577dfc`): `Camera.shake()` y
+2. ✅ Golpes épicos + fatality (`e577dfc`): `Camera.shake()` y
    `punchZoom()` (offset revertido por frame, sin drift de OrbitControls);
    `Time.timeScale` para slow-motion. Acierto = zoom+sacudida (fuerte si HP
    del jefe llega a 0); fallo = sacudida violenta; victoria = cámara sigue la
    caída del jefe en slow-mo ~0.9s y vuelve al jugador.
-3. ✅ **HECHO** — Resumen de aprendizaje (`8869ccc`): `UI/SummaryUI.class.js`,
+3. ✅ Resumen de aprendizaje (`8869ccc`): `UI/SummaryUI.class.js`,
    tecla **M** fuera de batalla (hint en HUD) y botón secundario en la
    pantalla "Maestro del Imperio". Lee `progress.defeated` al abrirse.
-4. ❌ **NI EMPEZADO (a propósito)** — **Modo Batalla Libre**: cero código
-   escrito; Charly pidió mini-plan de aislamiento ANTES de programar y la
-   sesión cerró esperando su confirmación. El mini-plan propuesto (pendiente
-   de OK): `Logic/freeBattle.js` reducer arcade propio (jugador 3 golpes /
-   jefe 5) + TDD, SIN imports de gameProgress/battleMachine/sessionState (ni
-   viceversa); `Battle/FreeBattleSystem.class.js` paralelo reutilizando solo
-   animator.js + efectos de cámara + flag `battleActive`; prompt de
-   proximidad con [E] Aprender / [F] Batalla; al "morir" en arcade el jefe se
-   levanta con `Skeletons_Awaken_Standing` (nunca se llama
-   defeatBoss/saveDefeated, ni loseLife al perder); y un test de arquitectura
-   que lee los ficheros nuevos y falla si importan los módulos de progreso.
-   **Retomar aquí: confirmar mini-plan con Charly → implementar → actualizar
-   CLAUDE.md → cerrar Fase 3.**
+4. ✅ **Modo Batalla Libre** (`6fbff6a` reducer · `6e037cc` sistema):
+   duelo arcade de QTE contra cualquier jefe, TOTALMENTE aislado del
+   progreso educativo (mini-plan aprobado por Charly + 3 ajustes suyos):
+   - `Logic/freeBattle.js`: reducer puro TDD (22 tests). Rondas
+     telegraph (600–1600 ms aleatorio, pulsar ahí = fallo "early") →
+     window (750 ms para pulsar **Espacio**; dejarla pasar = "late") →
+     resolving → bossDown/playerDown. HP arcade **escala por nivel**
+     (tabla propia `ARCADE_HP_BY_LEVEL = {0:3, 1:5, 2:7}`, decisión
+     consciente — independiente del hp educativo y de SCALE_BY_LEVEL);
+     el jugador aguanta 3 golpes arcade, JAMÁS las vidas globales.
+   - `Battle/FreeBattleSystem.class.js` + `UI/FreeBattleUI.class.js`:
+     orquestador paralelo a BattleSystem; reutiliza solo animator (vía
+     playBattleClip), shake/punchZoom y el flag `battleActive`. Recibe
+     `game` INYECTADO desde World (no importa Game.class, que carga
+     sessionState). El jefe "cae" y se levanta con
+     `Skeletons_Awaken_Standing` (fallback `_Floor`, verificados en los
+     4 GLB); nunca se llama defeatBoss/saveDefeated/loseLife.
+   - Prompt dual en el aviso de proximidad: **[E] Aprender / [F]
+     Batalla libre** (mismo flanco de subida en World).
+   - `tests/freeModeIsolation.test.js` (12 tests de ARQUITECTURA):
+     los ficheros del modo libre no importan gameProgress/battleMachine/
+     sessionState ni directo NI en sus imports de primer nivel (refuerzo
+     pedido por Charly), y sentido inverso. Ficheros nuevos del modo se
+     registran en `FREE_MODE_FILES` para quedar vigilados. Limitación
+     conocida: la vigilancia transitiva llega a primer nivel, no es
+     recursiva completa.
+   - Lógica pura verificada con la suite; la demo visual del QTE
+     (`npm run dev` → acercarse a un jefe → F) queda pendiente del ojo
+     de Charly, como todo el código de render.
 
 **⏭️ Después: Fase 4 — contenido completo.** Revisión pedagógica de las 30
 preguntas (curva fácil→media→aplicación validada con ojos humanos, no solo
