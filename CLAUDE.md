@@ -80,7 +80,7 @@ npm test             # correr tests una vez (npm run test:watch = modo watch)
   animaciones combate · `42452fa` battle UI/HUD · `286dde8` BattleSystem.
 
 **✅ Remate de Fase 3 — los 4 ajustes pedidos por Charly (sesión 9-jul-2026),
-todos HECHOS. Fase 3 CERRADA con 203 tests verdes:**
+todos HECHOS. Fase 3 CERRADA con 205 tests verdes:**
 
 1. ✅ Barajar opciones de respuesta por batalla (`7ab2f05`):
    `Logic/shuffle.js` (Fisher-Yates puro, TDD 8 tests), cableado en
@@ -167,6 +167,17 @@ todos HECHOS. Fase 3 CERRADA con 203 tests verdes:**
      - Rendimiento (dato honesto): el "sin tope" real son los 10 jefes
        del juego; su coste por frame (chaseStep + círculo + mixers que
        ya corrían) es trivial — sin límite técnico práctico.
+     - **Correcciones de playtest v3 (sesión 4, 9-jul-2026)**: (a)
+       `93d344b` panel COMPACTO en la esquina superior derecha (240px
+       bajo el botón de ajustes, una línea por jefe) — el central
+       inferior tapaba al personaje. (b) `f06138e` **calma post-KO**
+       (`POST_KO_COOLDOWN_MS = 3000` + `canReaggro` puro, TDD): el
+       recién tumbado se re-enganchaba al instante al levantarse porque
+       el jugador seguía al lado; ahora no es elegible para agro hasta
+       expirar la calma (F directo sí funciona: es deliberado). (c)
+       `3a8ab38` ritmo agresivo: `BOSS_RECOVERY` 900–1800 → **500–1000
+       ms** — el cuello del ritmo era la recuperación, no el telegraph.
+       El agro automático por proximidad quedó CONFIRMADO en playtest.
    - **PENDIENTE (iteración futura)**: un solo patrón de ataque
      (círculo centrado en el jefe). Conos, embestidas y patrones
      múltiples quedan documentados como siguiente paso del modo.
