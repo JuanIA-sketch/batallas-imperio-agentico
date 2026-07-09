@@ -305,12 +305,12 @@ describe('constantes de combate — decisiones conscientes y ajustables', () => 
     expect(LEASH_RANGE).toBeGreaterThan(AGGRO_RANGE); // histéresis sana
   });
 
-  it('la recuperación del jefe es aleatoria entre 900 y 1800ms según el rng', () => {
-    expect(BOSS_RECOVERY_MIN_MS).toBe(900);
-    expect(BOSS_RECOVERY_MAX_MS).toBe(1800);
-    expect(bossRecoveryDelay(() => 0)).toBe(900);
-    expect(bossRecoveryDelay(() => 1)).toBe(1800);
-    expect(bossRecoveryDelay(() => 0.5)).toBe(1350);
+  it('recovery agresivo 500-1000ms (playtest: 900-1800 hacía el ritmo lento, más con varios jefes)', () => {
+    expect(BOSS_RECOVERY_MIN_MS).toBe(500);
+    expect(BOSS_RECOVERY_MAX_MS).toBe(1000);
+    expect(bossRecoveryDelay(() => 0)).toBe(500);
+    expect(bossRecoveryDelay(() => 1)).toBe(1000);
+    expect(bossRecoveryDelay(() => 0.5)).toBe(750);
   });
 });
 

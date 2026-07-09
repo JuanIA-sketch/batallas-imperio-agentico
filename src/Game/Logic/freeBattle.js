@@ -48,8 +48,10 @@ export const TELEGRAPH_DELAY_MS = 650;
 export const OPENING_MS = 600; // ventana de castigo tras esquivar
 export const OPENING_DAMAGE = 2; // daño del golpe de castigo (normal: 1)
 
-export const BOSS_RECOVERY_MIN_MS = 900;
-export const BOSS_RECOVERY_MAX_MS = 1800;
+// Playtest: 900-1800 hacía el ritmo lento (el telegraph a 650 no era el
+// cuello); con varios jefes turnándose el combate pide agresividad.
+export const BOSS_RECOVERY_MIN_MS = 500;
+export const BOSS_RECOVERY_MAX_MS = 1000;
 
 // Agro múltiple (normalizado por escala, como todo): un jefe en su estado
 // normal se suma a la cacería al acercarte a AGGRO_RANGE (algo mayor que
