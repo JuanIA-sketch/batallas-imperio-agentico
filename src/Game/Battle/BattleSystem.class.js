@@ -13,6 +13,7 @@ import {
   isGameComplete,
 } from '../Logic/gameProgress.js';
 import { saveDefeated } from '../Utils/sessionState.js';
+import { shuffleQuestionOptions } from '../Logic/shuffle.js';
 import QUESTION_BANK from '../../content/question-bank.json';
 
 // Clips de combate por nombre + fallback (los packs difieren en el set).
@@ -48,7 +49,11 @@ export default class BattleSystem {
   }
 
   questionsFor(bossId) {
-    return QUESTION_BANK.find((entry) => entry.jefe === bossId).preguntas;
+    // Orden visual de opciones barajado en cada batalla (reintentos
+    // incluidos): memorizar posiciones no sirve, hay que saber la respuesta.
+    return QUESTION_BANK.find((entry) => entry.jefe === bossId).preguntas.map(
+      (q) => shuffleQuestionOptions(q),
+    );
   }
 
   start(bossData, npc) {
