@@ -102,10 +102,9 @@ todos HECHOS. Fase 3 CERRADA con 198 tests verdes:**
      no parchados — sobre la v1). Ataque libre con **Espacio** en rango
      (`ATTACK_RANGE = 2.5`, cooldown `ATTACK_COOLDOWN_MS = 450`);
      ciclo del jefe recover (aleatorio 900–1800 ms) → telegraph: círculo
-     de peligro en el suelo (`DANGER_RADIUS = 2.5`, igual al rango a
-     propósito: pegar exige exponerse; ambos escalan por el scaleFactor
-     del jefe en el orquestador) → tras `TELEGRAPH_DELAY_MS = 1000`
-     (más que los 750 del QTE viejo: hay que DESPLAZARSE) se resuelve
+     de peligro en el suelo (`DANGER_RADIUS = 2.5`; todo escala por el
+     scaleFactor del jefe en el orquestador) → tras
+     `TELEGRAPH_DELAY_MS = 650` se resuelve
      **por posición**: dentro = golpe, fuera = esquiva que abre al jefe
      `OPENING_MS = 600` para castigo con daño x2 (`OPENING_DAMAGE`).
      Todas las constantes ajustables para playtest. Tiempo y posición
@@ -131,9 +130,19 @@ todos HECHOS. Fase 3 CERRADA con 198 tests verdes:**
      timers falsos + UI inyectable — persecución, encendido a rango,
      feedback, retorno al puesto, y flags liberados en victoria Y
      derrota).
+   - **Ajustes de playtest (sesión 3, 9-jul-2026)**: (a)
+     `TELEGRAPH_DELAY_MS` 1000 → **650** — con 1000 se escapaba andando
+     del círculo sin castigo posible una vez atrapado. (b) **REVERSIÓN
+     de diseño consciente** (no un descuido — reemplaza la decisión
+     "pegar exige exponerse" de la sesión 2): `ATTACK_RANGE` 2.5 →
+     **3.5**, ahora MAYOR que `DANGER_RADIUS` (2.5), para habilitar
+     hit-and-run — golpear desde el borde y retroceder; el riesgo lo
+     repone la persecución activa + el telegraph más corto.
    - **PENDIENTE (iteración futura)**: un solo patrón de ataque
      (círculo centrado en el jefe). Conos, embestidas y patrones
      múltiples quedan documentados como siguiente paso del modo.
+     También pendiente de luz verde: **agro múltiple** (varios jefes
+     persiguiendo a la vez) — mini-plan presentado a Charly.
    - `Battle/FreeBattleSystem.class.js` + `UI/FreeBattleUI.class.js`:
      orquestador paralelo a BattleSystem; timers y círculo
      (CircleGeometry roja 0.35, verde en apertura) aquí, semántica en

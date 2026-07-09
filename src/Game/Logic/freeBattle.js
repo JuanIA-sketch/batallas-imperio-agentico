@@ -26,9 +26,12 @@ export const PLAYER_ARCADE_HP = 3;
 
 // Radio del círculo de peligro y alcance del ataque, en unidades de juego
 // ANTES de escalar por el scaleFactor del jefe (lo hace el orquestador).
-// Iguales a propósito: para pegar hay que estar donde te pueden pegar.
+// REVERSIÓN consciente (playtest de Charly): antes eran iguales ("pegar
+// exige exponerse"); ahora ATTACK_RANGE > DANGER_RADIUS para habilitar
+// hit-and-run — golpear desde el borde y retroceder sin comerse cada
+// telegraph. El riesgo lo repone la persecución + el telegraph de 650ms.
 export const DANGER_RADIUS = 2.5;
-export const ATTACK_RANGE = 2.5;
+export const ATTACK_RANGE = 3.5;
 
 export const ATTACK_COOLDOWN_MS = 450; // anti-spam del ataque libre
 // Playtest: con 1000ms se escapaba andando sin castigo posible; 650

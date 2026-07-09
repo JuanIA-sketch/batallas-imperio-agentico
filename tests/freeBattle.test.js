@@ -224,9 +224,13 @@ describe('constantes de combate — decisiones conscientes y ajustables', () => 
     expect(TELEGRAPH_DELAY_MS).toBe(650);
   });
 
-  it('círculo de peligro de 2.5 unidades y rango de ataque igual: pegar exige exponerse', () => {
+  it('REVERSIÓN de diseño (playtest): el rango de ataque SUPERA al círculo — hit-and-run posible', () => {
+    // Antes: ATTACK_RANGE === DANGER_RADIUS ("pegar exige exponerse").
+    // Charly lo revirtió a propósito: pegar desde fuera del peligro
+    // habilita golpear-y-retroceder sin comerse cada telegraph.
     expect(DANGER_RADIUS).toBe(2.5);
-    expect(ATTACK_RANGE).toBe(2.5);
+    expect(ATTACK_RANGE).toBe(3.5);
+    expect(ATTACK_RANGE).toBeGreaterThan(DANGER_RADIUS);
   });
 
   it('cooldown de ataque ~450ms y apertura de 600ms con daño x2', () => {
