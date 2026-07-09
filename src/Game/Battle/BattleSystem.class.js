@@ -36,10 +36,11 @@ const CLIPS = {
  * al pulsar E sobre el aviso de proximidad.
  */
 export default class BattleSystem {
-  constructor({ world, hud }) {
+  constructor({ world, hud, summary = null }) {
     this.game = Game.getInstance();
     this.world = world;
     this.hud = hud;
+    this.summary = summary;
     this.ui = new BattleUI({
       onAnswer: (i) => this.handleAnswer(i),
       onContinue: () => this.handleContinue(),
@@ -177,6 +178,8 @@ export default class BattleSystem {
             sessionStorage.clear();
             window.location.reload();
           },
+          secondaryText: '📚 Ver resumen de aprendizaje',
+          onSecondary: () => this.summary?.open(),
         });
       }
       this.endBattle();

@@ -12,9 +12,12 @@ export default class Hud {
     this.endTitle = document.getElementById('end-title');
     this.endMessage = document.getElementById('end-message');
     this.endAction = document.getElementById('end-action');
+    this.endSecondary = document.getElementById('end-secondary');
     this._onAction = null;
+    this._onSecondary = null;
 
     this.endAction.addEventListener('click', () => this._onAction?.());
+    this.endSecondary.addEventListener('click', () => this._onSecondary?.());
   }
 
   updateLives(lives) {
@@ -22,11 +25,25 @@ export default class Hud {
       '❤️'.repeat(lives) + '🖤'.repeat(Math.max(0, STARTING_LIVES - lives));
   }
 
-  showEndScreen({ title, message, buttonText, onAction }) {
+  showEndScreen({
+    title,
+    message,
+    buttonText,
+    onAction,
+    secondaryText = null,
+    onSecondary = null,
+  }) {
     this.endTitle.textContent = title;
     this.endMessage.textContent = message;
     this.endAction.textContent = buttonText;
     this._onAction = onAction;
+    this._onSecondary = onSecondary;
+    if (secondaryText) {
+      this.endSecondary.textContent = secondaryText;
+      this.endSecondary.classList.remove('hidden');
+    } else {
+      this.endSecondary.classList.add('hidden');
+    }
     this.endScreen.classList.remove('hidden');
   }
 

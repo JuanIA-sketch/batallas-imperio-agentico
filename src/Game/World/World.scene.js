@@ -7,6 +7,7 @@ import BossNPC from '../Entities/BossNPC.class';
 import GizmoHelper from '../Utils/GizmoHelper.class';
 import EncounterBannerUI from '../UI/EncounterBannerUI.class';
 import Hud from '../UI/Hud.class';
+import SummaryUI from '../UI/SummaryUI.class';
 import BattleSystem from '../Battle/BattleSystem.class';
 import { computeBossPositions, SCALE_BY_LEVEL } from '../Logic/bossPlacement.js';
 import {
@@ -65,11 +66,17 @@ export default class World {
       this.bosses.map((b) => [b.data.id, b]),
     );
 
-    // HUD de vidas + sistema de batalla
+    // HUD de vidas + resumen de aprendizaje + sistema de batalla
     this.hud = new Hud();
     this.hud.updateLives(this.game.progress.lives);
-    this.battleSystem = new BattleSystem({ world: this, hud: this.hud });
+    this.summary = new SummaryUI(() => this.game.progress.defeated);
+    this.battleSystem = new BattleSystem({
+      world: this,
+      hud: this.hud,
+      summary: this.summary,
+    });
     this._prevE = false;
+    this._prevM = false;
 
     // Trigger de encuentro por proximidad (distancias normalizadas por la
     // escala del jefe: los grandes disparan proporcionalmente más lejos).
@@ -129,6 +136,13 @@ export default class World {
       boss.update();
     }
     this.updateEncounters();
+
+    // Tecla M (flanco de subida): resumen de aprendizaje, fuera de batalla
+    const mDown = Boolean(this.game.keyboard.keys.m);
+    if (mDown && !this._prevM && !this.game.battleActive) {
+      this.summary.toggle();
+    }
+    this._prevM = mDown;
 
     // Update gizmo to match camera orientation
     if (this.gizmoHelper) {
