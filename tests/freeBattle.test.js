@@ -411,3 +411,15 @@ describe('invariante de sesión completa multi-agro', () => {
     expect(session.phase).toBe('playerDown');
   });
 });
+
+describe('calma post-KO — el recién tumbado no se re-engancha (bug de playtest)', () => {
+  it('POST_KO_COOLDOWN_MS = 3000 y canReaggro respeta la ventana', async () => {
+    const { POST_KO_COOLDOWN_MS, canReaggro } = await import(
+      '../src/Game/Logic/freeBattle.js'
+    );
+    expect(POST_KO_COOLDOWN_MS).toBe(3000);
+    expect(canReaggro(1000, undefined)).toBe(true); // nunca fue tumbado
+    expect(canReaggro(4999, 5000)).toBe(false); // dentro de la calma
+    expect(canReaggro(5000, 5000)).toBe(true); // la calma expiró
+  });
+});

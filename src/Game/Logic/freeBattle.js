@@ -60,6 +60,16 @@ export const BOSS_RECOVERY_MAX_MS = 1000;
 export const AGGRO_RANGE = 3.5;
 export const LEASH_RANGE = 9.0;
 
+// Calma post-KO (bug de playtest): tras el Awaken el jugador suele seguir
+// al lado y el recién tumbado se re-enganchaba al instante. Durante esta
+// ventana el jefe no es elegible para agro (F directo sí: es deliberado).
+export const POST_KO_COOLDOWN_MS = 3000;
+
+/** ¿Ya puede volver a agroarse? Sin registro de KO, siempre. */
+export function canReaggro(nowMs, blockedUntilMs) {
+  return blockedUntilMs === undefined || nowMs >= blockedUntilMs;
+}
+
 // Persecución activa (ajuste de playtest): el jefe camina hacia el jugador
 // mientras se recupera y solo telegrafía con la presa a tiro. Velocidad
 // moderada A PROPÓSITO: entre andar (2.5) y correr (5) del jugador — andar

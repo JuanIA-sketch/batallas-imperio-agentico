@@ -24,6 +24,8 @@ import {
   TELEGRAPH_RANGE,
   AGGRO_RANGE,
   LEASH_RANGE,
+  POST_KO_COOLDOWN_MS,
+  canReaggro,
 } from '../Logic/freeBattle.js';
 
 // Clips de combate (mismos nombres neutrales que la batalla educativa; se
@@ -74,6 +76,7 @@ export default class FreeBattleSystem {
     this.ui = ui ?? new FreeBattleUI();
     this.session = null;
     this.duels = new Map(); // bossId → { state, npc, zone, home, timers… }
+    this.aggroBlockedUntil = new Map(); // bossId → fin de su calma post-KO
     this.endTimer = null;
     this._onKeyDown = (e) => {
       if (e.code !== 'Space') return;
@@ -153,9 +156,15 @@ export default class FreeBattleSystem {
     const playerPos = this.world.player.player.position;
 
     // Agro automático: cualquier jefe vivo en estado normal se suma al
-    // acercarte — sin F extra y sin tope. El caos es la mecánica.
+    // acercarte — sin F extra y sin tope. El caos es la mecánica. Los
+    // recién tumbados respetan su calma post-KO antes de re-engancharse.
     for (const npc of this.world.bosses) {
       if (this.duels.has(npc.data.id)) continue;
+      if (
+        !canReaggro(performance.now(), this.aggroBlockedUntil.get(npc.data.id))
+      ) {
+        continue;
+      }
       const d = distanceXZ(playerPos, npc.model.position) / npc.scaleFactor;
       if (d <= AGGRO_RANGE) this.addDuel(npc.data, npc);
     }
@@ -366,6 +375,11 @@ export default class FreeBattleSystem {
           entry.npc.playBattleClip(CLIPS.bossAwaken.name, {
             fallbackName: CLIPS.bossAwaken.fallbackName,
             onFinish: () => {
+              // Calma post-KO: recién levantado no vuelve a engancharse
+              this.aggroBlockedUntil.set(
+                entry.state.bossId,
+                performance.now() + POST_KO_COOLDOWN_MS,
+              );
               this.releaseDuel(entry);
               if (this.duels.size === 0 && this.session) {
                 this.ui.showOutcome('cleared');

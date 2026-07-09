@@ -232,6 +232,25 @@ describe('agro múltiple — ciclo de vida headless con 3 jefes', () => {
     expect(stubs.game.scene.remove).toHaveBeenCalled(); // círculos retirados
   });
 
+  it('REGRESIÓN POST-KO: el tumbado no se re-agroa en la calma aunque sigas pegado; después sí', () => {
+    // Recovery al máximo (1000ms): A no llega a tumbar al jugador durante
+    // la ventana que queremos observar — timings deterministas.
+    vi.spyOn(Math, 'random').mockReturnValue(1);
+    system.start(BOSS_A, stubs.npcA);
+    stubs.player.player.position.x = 6;
+    stubs.player.player.position.z = 1;
+    system.update(); // agroa B (la sesión la mantiene viva A)
+    swing(stubs.npcB, 3); // KO a B; el jugador queda junto a su puesto
+    frames(800); // muerte + pose + Awaken: B liberado, de vuelta en (6,0)
+
+    expect(system.duels.has('b')).toBe(false); // ← el bug: se re-agroaba aquí
+    frames(1500); // seguimos pegados a su puesto, dentro de la calma
+    expect(system.duels.has('b')).toBe(false);
+    frames(2000); // la calma (3000ms desde la liberación) ya expiró
+    expect(system.duels.has('b')).toBe(true); // vuelve a ser elegible
+    expect(stubs.game.battleActive).toBe(true); // la sesión seguía viva
+  });
+
   it('FEEDBACK intacto: al conectar hay flinch, retroceso y golpe de cámara', () => {
     system.start(BOSS_A, stubs.npcA); // jefe en (0,0), jugador en (0,2)
     system.handleAttack();
