@@ -48,6 +48,23 @@ export const BOSS_CHASE_SPEED = 3.2;
 export const CHASE_STOP_RANGE = 1.5; // distancia personal: no se te sube encima
 export const TELEGRAPH_RANGE = 2.0; // < DANGER_RADIUS: arrancas DENTRO del círculo
 
+// Retroceso del jefe al recibir un golpe (feedback de impacto; se escala
+// por el scaleFactor del jefe en el orquestador, como las distancias).
+export const KNOCKBACK_DISTANCE = 0.5;
+
+/**
+ * Empuja una posición ALEJÁNDOLA de otra exactamente `dist`, en su línea.
+ * Sin dirección definida (mismo punto) no mueve nada.
+ */
+export function pushBack(pos, awayFrom, dist) {
+  const d = distanceXZ(pos, awayFrom);
+  if (d === 0) return pos;
+  return {
+    x: pos.x + ((pos.x - awayFrom.x) / d) * dist,
+    z: pos.z + ((pos.z - awayFrom.z) / d) * dist,
+  };
+}
+
 /**
  * Un paso de persecución hacia el jugador: avanza speed·dt sin rebasar la
  * distancia personal (stopDistance) ni retroceder si ya está más cerca.

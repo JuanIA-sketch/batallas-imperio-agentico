@@ -323,3 +323,38 @@ describe('persecución activa — el jefe impone la amenaza (ajuste de playtest)
     expect(chaseStep(pos, pos, { speed: 3, dt: 1, stopDistance: 1.5 })).toEqual(pos);
   });
 });
+
+describe('knockback — feedback de impacto al conectar (ajuste de playtest)', () => {
+  it('constante de retroceso: medio paso, ajustable', async () => {
+    const m = await import('../src/Game/Logic/freeBattle.js');
+    expect(m.KNOCKBACK_DISTANCE).toBe(0.5);
+  });
+
+  it('pushBack aleja al jefe del jugador exactamente dist, en su línea', async () => {
+    const { pushBack, distanceXZ } = await import(
+      '../src/Game/Logic/freeBattle.js'
+    );
+    const boss = { x: 3, z: 0 };
+    const player = { x: 0, z: 0 };
+    const next = pushBack(boss, player, 0.5);
+    expect(next.x).toBeCloseTo(3.5);
+    expect(next.z).toBeCloseTo(0);
+    expect(distanceXZ(player, next)).toBeCloseTo(3.5);
+  });
+
+  it('pushBack respeta la diagonal (dirección normalizada)', async () => {
+    const { pushBack, distanceXZ } = await import(
+      '../src/Game/Logic/freeBattle.js'
+    );
+    const boss = { x: 3, z: 4 }; // a 5 del origen
+    const next = pushBack(boss, { x: 0, z: 0 }, 1);
+    expect(distanceXZ({ x: 0, z: 0 }, next)).toBeCloseTo(6);
+    expect(next.x / next.z).toBeCloseTo(3 / 4);
+  });
+
+  it('pushBack con ambos en el mismo punto no explota (sin dirección, no mueve)', async () => {
+    const { pushBack } = await import('../src/Game/Logic/freeBattle.js');
+    const pos = { x: 2, z: 2 };
+    expect(pushBack(pos, { x: 2, z: 2 }, 0.5)).toEqual(pos);
+  });
+});

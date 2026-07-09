@@ -11,6 +11,8 @@ import {
   isInsideZone,
   bossRecoveryDelay,
   chaseStep,
+  pushBack,
+  KNOCKBACK_DISTANCE,
   DANGER_RADIUS,
   TELEGRAPH_DELAY_MS,
   OPENING_MS,
@@ -221,9 +223,18 @@ export default class FreeBattleSystem {
     player.playBattleClip(CLIPS.attack.name, {
       fallbackName: CLIPS.attack.fallbackName,
     });
+    // Impacto que se lee: flinch + retroceso físico del jefe (el círculo
+    // lo sigue vía update); shake/punchZoom rematan abajo.
     this.npc.playBattleClip(CLIPS.hit.name, {
       fallbackName: CLIPS.hit.fallbackName,
     });
+    const pushed = pushBack(
+      this.npc.model.position,
+      player.player.position,
+      KNOCKBACK_DISTANCE * this.npc.scaleFactor,
+    );
+    this.npc.model.position.x = pushed.x;
+    this.npc.model.position.z = pushed.z;
     const fatal = this.state.phase === 'bossDown';
     const strong = fatal || damage > 1;
     this.game.camera.punchZoom(strong ? 0.82 : 0.92, strong ? 0.45 : 0.25);

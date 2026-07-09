@@ -136,6 +136,10 @@ describe('ciclo de vida del Modo Batalla Libre (headless)', () => {
     system.start(MINION, stubs.npc);
     // Minion: 3 HP. El jugador pega 3 veces junto al jefe, respetando cooldown.
     for (let i = 0; i < 3; i++) {
+      // El knockback aleja al jefe: el jugador lo persigue entre golpes
+      const b = stubs.npc.model.position;
+      stubs.player.player.position.x = b.x;
+      stubs.player.player.position.z = b.z + 1;
       system.handleAttack();
       vi.advanceTimersByTime(ATTACK_COOLDOWN_MS + 50);
     }
@@ -173,6 +177,19 @@ describe('ciclo de vida del Modo Batalla Libre (headless)', () => {
     expect(stubs.npc.model.position.z).toBe(0);
   });
 
+  it('FEEDBACK: al conectar un golpe hay flinch, retroceso y golpe de cámara', () => {
+    system.start(MINION, stubs.npc); // jefe en (0,0), jugador en (0,2)
+    system.handleAttack();
+    // El jefe retrocede alejándose del jugador (knockback: z se hace negativo)
+    expect(stubs.npc.model.position.z).toBeLessThan(0);
+    expect(stubs.npc.playBattleClip).toHaveBeenCalledWith(
+      'Hit_A',
+      expect.objectContaining({ fallbackName: 'Hit_B' }),
+    );
+    expect(stubs.game.camera.shake).toHaveBeenCalled();
+    expect(stubs.game.camera.punchZoom).toHaveBeenCalled();
+  });
+
   it('esquivar deja al jefe abierto y la apertura caduca sin romper el ciclo', () => {
     system.start(MINION, stubs.npc);
     framesUntil(() => system.state?.bossPhase === 'telegraph', 15000);
@@ -187,6 +204,10 @@ describe('ciclo de vida del Modo Batalla Libre (headless)', () => {
   it('tras terminar, se puede empezar OTRA batalla libre con normalidad', () => {
     system.start(MINION, stubs.npc);
     for (let i = 0; i < 3; i++) {
+      // El knockback aleja al jefe: el jugador lo persigue entre golpes
+      const b = stubs.npc.model.position;
+      stubs.player.player.position.x = b.x;
+      stubs.player.player.position.z = b.z + 1;
       system.handleAttack();
       vi.advanceTimersByTime(ATTACK_COOLDOWN_MS + 50);
     }
