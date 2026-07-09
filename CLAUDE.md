@@ -79,7 +79,35 @@ npm test             # correr tests una vez (npm run test:watch = modo watch)
   battleMachine · `eaa7fa1` respawn · `8ca6723` banco preguntas · `e1d35f2`
   animaciones combate · `42452fa` battle UI/HUD · `286dde8` BattleSystem.
 
-**⏭️ Siguiente: Fase 4 — contenido completo.** Revisión pedagógica de las 30
+**🔶 Remate de Fase 3 — estado exacto de los 4 ajustes pedidos por Charly
+(sesión 9-jul-2026):**
+
+1. ✅ **HECHO** — Barajar opciones de respuesta por batalla (`7ab2f05`):
+   `Logic/shuffle.js` (Fisher-Yates puro, TDD 8 tests), cableado en
+   `BattleSystem.questionsFor`. battleMachine intacta.
+2. ✅ **HECHO** — Golpes épicos + fatality (`e577dfc`): `Camera.shake()` y
+   `punchZoom()` (offset revertido por frame, sin drift de OrbitControls);
+   `Time.timeScale` para slow-motion. Acierto = zoom+sacudida (fuerte si HP
+   del jefe llega a 0); fallo = sacudida violenta; victoria = cámara sigue la
+   caída del jefe en slow-mo ~0.9s y vuelve al jugador.
+3. ✅ **HECHO** — Resumen de aprendizaje (`8869ccc`): `UI/SummaryUI.class.js`,
+   tecla **M** fuera de batalla (hint en HUD) y botón secundario en la
+   pantalla "Maestro del Imperio". Lee `progress.defeated` al abrirse.
+4. ❌ **NI EMPEZADO (a propósito)** — **Modo Batalla Libre**: cero código
+   escrito; Charly pidió mini-plan de aislamiento ANTES de programar y la
+   sesión cerró esperando su confirmación. El mini-plan propuesto (pendiente
+   de OK): `Logic/freeBattle.js` reducer arcade propio (jugador 3 golpes /
+   jefe 5) + TDD, SIN imports de gameProgress/battleMachine/sessionState (ni
+   viceversa); `Battle/FreeBattleSystem.class.js` paralelo reutilizando solo
+   animator.js + efectos de cámara + flag `battleActive`; prompt de
+   proximidad con [E] Aprender / [F] Batalla; al "morir" en arcade el jefe se
+   levanta con `Skeletons_Awaken_Standing` (nunca se llama
+   defeatBoss/saveDefeated, ni loseLife al perder); y un test de arquitectura
+   que lee los ficheros nuevos y falla si importan los módulos de progreso.
+   **Retomar aquí: confirmar mini-plan con Charly → implementar → actualizar
+   CLAUDE.md → cerrar Fase 3.**
+
+**⏭️ Después: Fase 4 — contenido completo.** Revisión pedagógica de las 30
 preguntas (curva fácil→media→aplicación validada con ojos humanos, no solo
 con el validador), explicaciones afinadas, y jugar los 10 jefes de punta a
 punta. Demo: recorrer y derrotar varios jefes seguidos. Luego Fase 5: pulido
