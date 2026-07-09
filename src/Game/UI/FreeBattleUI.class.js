@@ -1,27 +1,31 @@
 /**
- * UI del Modo Batalla Libre — puramente presentacional: pinta el estado que
- * le pasa el FreeBattleSystem. Sin imports a propósito (regla de aislamiento
- * del modo libre, vigilada por tests/freeModeIsolation): los máximos de HP
- * llegan en el estado inicial, no de constantes de otros módulos.
+ * UI del Modo Batalla Libre (agro múltiple) — puramente presentacional:
+ * pinta la sesión (aguante del jugador) y una LISTA APILADA de filas, una
+ * por jefe agroado, con su HP y su fase (rojo telegrafiando, verde
+ * abierto). Escala de 1 a 10 perseguidores sin rediseño.
+ *
+ * Sin imports a propósito (regla de aislamiento del modo libre, vigilada
+ * por tests/freeModeIsolation): los máximos de HP llegan en los estados,
+ * no de constantes de otros módulos.
  */
 export default class FreeBattleUI {
   constructor() {
     this.panel = document.getElementById('free-battle-ui');
-    this.bossName = document.getElementById('fb-boss-name');
-    this.bossHp = document.getElementById('fb-boss-hp');
     this.playerHp = document.getElementById('fb-player-hp');
+    this.duelsList = document.getElementById('fb-duels');
     this.qte = document.getElementById('fb-qte');
     this.qteText = document.getElementById('fb-qte-text');
     this.outcome = document.getElementById('fb-outcome');
+    this.rows = new Map(); // bossId → { row, hearts, maxHp }
   }
 
-  open(bossData, initialState) {
-    this.bossMaxHp = initialState.bossMaxHp;
-    this.playerMaxHp = initialState.playerHp; // arranca con el aguante lleno
-    this.bossName.textContent = `🥊 ${bossData.nombre}`;
-    this.updateCounters(initialState);
+  open(session) {
+    this.playerMaxHp = session.playerHp; // arranca con el aguante lleno
+    this.rows.clear();
+    this.duelsList.innerHTML = '';
+    this.updatePlayer(session);
     this.outcome.classList.add('hidden');
-    this.setHint('idle', 'El jefe acepta el duelo…');
+    this.setHint('idle', 'El duelo llama a los guardianes cercanos…');
     this.panel.classList.remove('hidden');
   }
 
@@ -29,25 +33,61 @@ export default class FreeBattleUI {
     this.panel.classList.add('hidden');
   }
 
-  /** El jefe se recupera: recordatorio de los controles. */
+  updatePlayer(session) {
+    this.playerHp.textContent =
+      '🛡️'.repeat(session.playerHp) +
+      '🖤'.repeat(Math.max(0, this.playerMaxHp - session.playerHp));
+  }
+
+  /** Un jefe se suma a la cacería: fila propia en la pila. */
+  addDuelRow(bossData, duel) {
+    const row = document.createElement('div');
+    row.className = 'fb-duel-row';
+    const name = document.createElement('span');
+    name.className = 'fb-duel-name';
+    name.textContent = `☠️ ${bossData.nombre}`;
+    const hearts = document.createElement('span');
+    hearts.className = 'battle-hearts';
+    row.append(name, hearts);
+    this.duelsList.appendChild(row);
+    this.rows.set(duel.bossId, { row, hearts, maxHp: duel.bossMaxHp });
+    this.updateDuelRow(duel);
+  }
+
+  /** Refresca HP y fase (el color de la fila) de un jefe agroado. */
+  updateDuelRow(duel) {
+    const entry = this.rows.get(duel.bossId);
+    if (!entry) return;
+    entry.hearts.textContent =
+      '💜'.repeat(duel.bossHp) +
+      '🖤'.repeat(Math.max(0, entry.maxHp - duel.bossHp));
+    entry.row.className = `fb-duel-row is-${duel.bossPhase}`;
+  }
+
+  /** KO o leash: la fila de ese jefe desaparece; los demás siguen. */
+  removeDuelRow(bossId) {
+    this.rows.get(bossId)?.row.remove();
+    this.rows.delete(bossId);
+  }
+
+  /** El ciclo sigue: recordatorio de los controles. */
   showRecover() {
     this.setHint('idle', '🥊 Muévete (WASD) y pega con ESPACIO cuerpo a cuerpo');
   }
 
-  /** Zona de peligro encendida: hay que salir del círculo. */
+  /** Alguna zona de peligro encendida: hay que salir del círculo. */
   showTelegraph() {
     this.setHint('telegraph', '⚠️ ¡Sal del círculo rojo!');
   }
 
-  /** Esquiva lograda: ventana de castigo abierta. */
+  /** Esquiva lograda: ventana de castigo abierta en el círculo verde. */
   showOpening() {
-    this.setHint('opening', '✨ ¡Apertura! Castígalo con ESPACIO (daño x2)');
+    this.setHint('opening', '✨ ¡Apertura! Castiga al del círculo verde (x2)');
   }
 
-  /** Desenlace de un golpe (tuyo o del jefe), según lastEvent. */
-  showEvent(state) {
-    this.updateCounters(state);
-    const event = state.lastEvent;
+  /** Desenlace de un golpe (tuyo o de un jefe), según su lastEvent. */
+  showEvent(duel) {
+    const event = duel.lastEvent;
     if (event.type === 'playerHit') {
       this.setHint(
         'hit',
@@ -58,27 +98,18 @@ export default class FreeBattleUI {
     }
   }
 
-  /** Fin del duelo: nadie muere de verdad y el progreso no se toca. */
-  showOutcome(state) {
+  /** Fin de la cacería: nadie muere de verdad y el progreso no se toca. */
+  showOutcome(kind) {
     this.setHint('idle', '');
     this.outcome.textContent =
-      state.phase === 'bossDown'
-        ? '🏆 ¡Duelo ganado! El jefe se recompone… derrótalo aprendiendo [E] para que cuente.'
-        : '💫 Te ha tumbado. Sin consecuencias: tus vidas siguen intactas. ¡Reintenta cuando quieras!';
+      kind === 'cleared'
+        ? '🏆 ¡Cacería limpiada! Los guardianes se recomponen… derrótalos aprendiendo [E] para que cuente.'
+        : '💫 Te han tumbado. Sin consecuencias: tus vidas siguen intactas. ¡Reintenta cuando quieras!';
     this.outcome.classList.remove('hidden');
   }
 
   setHint(stateName, text) {
     this.qte.className = `qte-${stateName}`;
     this.qteText.textContent = text;
-  }
-
-  updateCounters(state) {
-    this.bossHp.textContent =
-      '💜'.repeat(state.bossHp) +
-      '🖤'.repeat(Math.max(0, this.bossMaxHp - state.bossHp));
-    this.playerHp.textContent =
-      '🛡️'.repeat(state.playerHp) +
-      '🖤'.repeat(Math.max(0, this.playerMaxHp - state.playerHp));
   }
 }
