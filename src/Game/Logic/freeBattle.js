@@ -1,20 +1,28 @@
 /**
- * Modo Batalla Libre v2 — reducer arcade puro, inmutable, sin Three.js/DOM.
+ * Modo Batalla Libre v3 — reducer arcade puro, inmutable, sin Three.js/DOM.
  *
- * Combate de movimiento + esquiva + contraataque (reemplaza al QTE v1):
- * - Ataque libre del jugador con cooldown corto, estando en rango.
- * - Ciclo del jefe: recover → telegraph (círculo de peligro en el suelo,
- *   TELEGRAPH_DELAY_MS después se resuelve POR POSICIÓN: dentro = golpe,
- *   fuera = esquiva) → opening tras esquiva (castigo con daño x2) →
- *   recover. Un solo patrón de ataque (círculo centrado en el jefe);
- *   conos/embestidas/patrones múltiples quedan para una iteración futura.
+ * AGRO MÚLTIPLE (mini-plan aprobado por Charly): el estado se parte en
+ * - SESIÓN: lo compartido del jugador — aguante y cooldown del ataque
+ *   (un solo brazo: cada swing golpea a UN jefe).
+ * - DUELOS: uno por jefe agroado, cada uno con su HP y su ciclo
+ *   recover → telegraph (círculo de peligro; TELEGRAPH_DELAY_MS después
+ *   se resuelve POR POSICIÓN) → opening tras esquiva (castigo x2) →
+ *   recover, o 'down' al agotar su HP (KO arcade individual).
+ * El agro se suma por proximidad (AGGRO_RANGE) sin tope y se libera por
+ * KO o por leash individual (LEASH_RANGE). Un solo patrón de ataque
+ * (círculo centrado en el jefe); conos/embestidas/patrones múltiples
+ * quedan para una iteración futura.
+ *
+ * Prioridad de objetivo (regla de Charly): un duelo en 'opening' dentro
+ * de ATTACK_RANGE gana SIEMPRE sobre la distancia (pickAttackTarget).
  *
  * Pureza: el tiempo (nowMs) y la posición (distance/inDanger) entran como
  * DATOS; los timers y la escena viven en FreeBattleSystem.
  *
  * AISLAMIENTO (regla del mini-plan, vigilada por tests/freeModeIsolation):
  * este módulo NO importa gameProgress, battleMachine ni sessionState — el
- * modo arcade jamás toca vidas globales, jefes derrotados ni persistencia.
+ * modo arcade jamás toca vidas globales, jefes derrotados ni persistencia,
+ * sea cual sea el número de jefes agroados.
  *
  * Dificultad (decisión consciente de Charly): el HP arcade del jefe escala
  * con su nivel — tabla propia, independiente de la escala visual
@@ -42,6 +50,13 @@ export const OPENING_DAMAGE = 2; // daño del golpe de castigo (normal: 1)
 
 export const BOSS_RECOVERY_MIN_MS = 900;
 export const BOSS_RECOVERY_MAX_MS = 1800;
+
+// Agro múltiple (normalizado por escala, como todo): un jefe en su estado
+// normal se suma a la cacería al acercarte a AGGRO_RANGE (algo mayor que
+// el trigger del banner, 2.5: el agro salta antes de "tocarlo") y se
+// libera si TU distancia a ESE jefe supera LEASH_RANGE (>> rearm de 4).
+export const AGGRO_RANGE = 3.5;
+export const LEASH_RANGE = 9.0;
 
 // Persecución activa (ajuste de playtest): el jefe camina hacia el jugador
 // mientras se recupera y solo telegrafía con la presa a tiro. Velocidad
@@ -101,7 +116,40 @@ export function isInsideZone(pos, center, radius) {
   return distanceXZ(pos, center) <= radius;
 }
 
-export function createFreeBattle(bossData) {
+// ─── Sesión: lo compartido del jugador ───────────────────────────────
+
+export function createFreeSession() {
+  return {
+    phase: 'combat',
+    playerHp: PLAYER_ARCADE_HP,
+    lastAttackAt: -Infinity,
+  };
+}
+
+/** Un golpe de CUALQUIER jefe agroado: el aguante es uno solo. */
+export function sessionTakeHit(session) {
+  if (session.phase !== 'combat') return session;
+  const playerHp = session.playerHp - 1;
+  return {
+    ...session,
+    playerHp,
+    phase: playerHp <= 0 ? 'playerDown' : 'combat',
+  };
+}
+
+/**
+ * Registra un swing si el cooldown lo permite. Devuelve la MISMA sesión
+ * (identidad) como no-op: el caller no golpea a nadie en ese caso.
+ */
+export function registerAttack(session, nowMs) {
+  if (session.phase !== 'combat') return session;
+  if (nowMs - session.lastAttackAt < ATTACK_COOLDOWN_MS) return session;
+  return { ...session, lastAttackAt: nowMs };
+}
+
+// ─── Duelos: un ciclo independiente por jefe agroado ─────────────────
+
+export function createDuel(bossData) {
   const hp = ARCADE_HP_BY_LEVEL[bossData.nivel];
   if (hp === undefined) {
     throw new Error(
@@ -109,66 +157,78 @@ export function createFreeBattle(bossData) {
     );
   }
   return {
-    phase: 'intro',
     bossId: bossData.id,
     bossHp: hp,
     bossMaxHp: hp,
-    playerHp: PLAYER_ARCADE_HP,
-    bossPhase: null,
-    lastAttackAt: -Infinity,
+    bossPhase: 'recover',
     lastEvent: null,
   };
 }
 
-export function beginFreeBattle(state) {
-  if (state.phase !== 'intro') return state;
-  return { ...state, phase: 'combat', bossPhase: 'recover' };
+export function duelStartTelegraph(duel) {
+  if (duel.bossPhase !== 'recover') return duel;
+  return { ...duel, bossPhase: 'telegraph' };
 }
 
-export function startTelegraph(state) {
-  if (state.phase !== 'combat' || state.bossPhase !== 'recover') return state;
-  return { ...state, bossPhase: 'telegraph' };
-}
-
-/** Vence el delay del telegraph: la posición del jugador decide. */
-export function resolveTelegraph(state, inDanger) {
-  if (state.phase !== 'combat' || state.bossPhase !== 'telegraph') {
-    return state;
-  }
+/**
+ * Vence el delay del telegraph de ESTE jefe: la posición decide. Si
+ * conecta (bossHit), el caller aplica sessionTakeHit — el duelo no
+ * conoce el aguante del jugador.
+ */
+export function duelResolveTelegraph(duel, inDanger) {
+  if (duel.bossPhase !== 'telegraph') return duel;
   if (inDanger) {
-    const playerHp = state.playerHp - 1;
-    return {
-      ...state,
-      playerHp,
-      phase: playerHp <= 0 ? 'playerDown' : 'combat',
-      bossPhase: 'recover',
-      lastEvent: { type: 'bossHit' },
-    };
+    return { ...duel, bossPhase: 'recover', lastEvent: { type: 'bossHit' } };
   }
-  return { ...state, bossPhase: 'opening', lastEvent: { type: 'dodge' } };
+  return { ...duel, bossPhase: 'opening', lastEvent: { type: 'dodge' } };
 }
 
-/** La apertura caduca sin castigo: el jefe se recompone. */
-export function closeOpening(state) {
-  if (state.phase !== 'combat' || state.bossPhase !== 'opening') return state;
-  return { ...state, bossPhase: 'recover' };
+/** La apertura caduca sin castigo: ese jefe se recompone. */
+export function duelCloseOpening(duel) {
+  if (duel.bossPhase !== 'opening') return duel;
+  return { ...duel, bossPhase: 'recover' };
 }
 
-/** Ataque libre: en rango y sin cooldown pendiente. Castigo x2 en apertura. */
-export function playerAttack(state, { nowMs, distance }) {
-  if (state.phase !== 'combat') return state;
-  if (distance > ATTACK_RANGE) return state;
-  if (nowMs - state.lastAttackAt < ATTACK_COOLDOWN_MS) return state;
-
-  const opening = state.bossPhase === 'opening';
+/**
+ * ESTE jefe recibe el swing (el objetivo lo eligió pickAttackTarget y el
+ * cooldown lo validó registerAttack). Castigo x2 consume la apertura;
+ * a 0 HP el duelo queda 'down' (KO arcade individual).
+ */
+export function duelReceiveAttack(duel) {
+  if (duel.bossPhase === 'down') return duel;
+  const opening = duel.bossPhase === 'opening';
   const damage = opening ? OPENING_DAMAGE : 1;
-  const bossHp = Math.max(0, state.bossHp - damage);
+  const bossHp = Math.max(0, duel.bossHp - damage);
   return {
-    ...state,
+    ...duel,
     bossHp,
-    phase: bossHp <= 0 ? 'bossDown' : 'combat',
-    bossPhase: opening ? 'recover' : state.bossPhase, // castigo consume apertura
-    lastAttackAt: nowMs,
+    bossPhase: bossHp <= 0 ? 'down' : opening ? 'recover' : duel.bossPhase,
     lastEvent: { type: 'playerHit', damage },
   };
+}
+
+/**
+ * Objetivo del swing entre varios agroados. Regla de Charly: un duelo en
+ * 'opening' dentro de rango tiene prioridad ABSOLUTA sobre la distancia
+ * (la ventana de castigo premia la esquiva); entre varios abiertos, el
+ * más cercano de ellos. Sin aperturas: el más cercano en rango.
+ * `distancesById` llega normalizado por la escala de cada jefe.
+ */
+export function pickAttackTarget(duels, distancesById) {
+  let best = null;
+  let bestOpening = null;
+  for (const duel of duels) {
+    if (duel.bossPhase === 'down') continue;
+    const distance = distancesById[duel.bossId];
+    if (distance === undefined || distance > ATTACK_RANGE) continue;
+    if (duel.bossPhase === 'opening') {
+      if (!bestOpening || distance < bestOpening.distance) {
+        bestOpening = { id: duel.bossId, distance };
+      }
+    }
+    if (!best || distance < best.distance) {
+      best = { id: duel.bossId, distance };
+    }
+  }
+  return (bestOpening ?? best)?.id ?? null;
 }

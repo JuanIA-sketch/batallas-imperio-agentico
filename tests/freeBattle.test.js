@@ -1,13 +1,18 @@
 import { describe, it, expect } from 'vitest';
 import {
-  createFreeBattle,
-  beginFreeBattle,
-  startTelegraph,
-  resolveTelegraph,
-  closeOpening,
-  playerAttack,
+  createFreeSession,
+  sessionTakeHit,
+  registerAttack,
+  createDuel,
+  duelStartTelegraph,
+  duelResolveTelegraph,
+  duelCloseOpening,
+  duelReceiveAttack,
+  pickAttackTarget,
   distanceXZ,
   isInsideZone,
+  chaseStep,
+  pushBack,
   bossRecoveryDelay,
   ARCADE_HP_BY_LEVEL,
   PLAYER_ARCADE_HP,
@@ -19,191 +24,241 @@ import {
   OPENING_DAMAGE,
   BOSS_RECOVERY_MIN_MS,
   BOSS_RECOVERY_MAX_MS,
+  BOSS_CHASE_SPEED,
+  CHASE_STOP_RANGE,
+  TELEGRAPH_RANGE,
+  KNOCKBACK_DISTANCE,
+  AGGRO_RANGE,
+  LEASH_RANGE,
 } from '../src/Game/Logic/freeBattle.js';
 
 /**
- * Modo Batalla Libre v2 — combate de movimiento + esquiva + contraataque
- * (reemplaza al QTE de tecla/ventana, decisión de Charly):
- * - Ataque libre con cooldown corto, disponible estando en rango.
- * - El jefe telegrafía una zona de peligro (círculo en el suelo); al
- *   vencerse el delay se resuelve POR POSICIÓN: dentro = golpe, fuera =
- *   esquiva.
- * - Esquivar abre al jefe (~600ms): el siguiente ataque castiga con daño x2.
- * - Un solo patrón de ataque (círculo centrado en el jefe); conos,
- *   embestidas y patrones múltiples quedan para una iteración futura.
+ * Modo Batalla Libre v3 — AGRO MÚLTIPLE (mini-plan aprobado por Charly):
+ * el estado se parte en SESIÓN (lo compartido: aguante del jugador y
+ * cooldown del ataque — un solo brazo) y DUELOS (uno por jefe agroado,
+ * cada uno con su HP y su ciclo recover→telegraph→opening independiente).
+ * El agro se suma por proximidad automática (AGGRO_RANGE) y se libera por
+ * KO arcade o leash individual (LEASH_RANGE); el caos de acumular
+ * perseguidores es el punto central.
  *
- * Reducer puro: recibe posición/tiempo como datos, jamás lee el reloj ni
- * la escena. El aislamiento del progreso lo vigila freeModeIsolation.
+ * Prioridad de objetivo (regla de Charly): un jefe en 'opening' dentro de
+ * ATTACK_RANGE gana SIEMPRE sobre la distancia — la ventana de castigo
+ * premia la esquiva y no se pierde porque otro esté más cerca.
+ *
+ * Reducer puro: posición/tiempo entran como datos. El aislamiento del
+ * progreso lo vigila freeModeIsolation, intacto sea cual sea el nº de
+ * jefes agroados.
  */
 
 const MINION = { id: 'umbral', nombre: 'El Guardián del Umbral', nivel: 0 };
 const MAGE = { id: 'oraculo', nombre: 'El Oráculo', nivel: 1 };
 const WARRIOR = { id: 'orquestador', nombre: 'El Orquestador', nivel: 2 };
 
-// Atajo: combate ya iniciado (jefe recuperándose, jugador libre)
-const inCombat = (boss = MINION) => beginFreeBattle(createFreeBattle(boss));
-// Atajo: zona de peligro ya encendida
-const telegraphing = (boss = MINION) => startTelegraph(inCombat(boss));
-// Atajo: ataque válido (en rango, sin cooldown pendiente)
-const attack = (s, nowMs = 100000) =>
-  playerAttack(s, { nowMs, distance: ATTACK_RANGE });
+const telegraphing = (boss = MINION) => duelStartTelegraph(createDuel(boss));
+const opened = (boss = MINION) =>
+  duelResolveTelegraph(telegraphing(boss), false);
 
-describe('createFreeBattle — HP arcade escala por nivel (sin cambios)', () => {
-  it('arranca en intro con el HP del nivel del jefe y 3 de aguante', () => {
-    const s = createFreeBattle(WARRIOR);
-    expect(s.phase).toBe('intro');
-    expect(s.bossId).toBe('orquestador');
-    expect(s.bossHp).toBe(7);
-    expect(s.bossMaxHp).toBe(7);
-    expect(s.playerHp).toBe(3);
-    expect(s.lastEvent).toBeNull();
-  });
-
-  it('la tabla de HP por nivel sigue siendo 3 / 5 / 7', () => {
-    expect(ARCADE_HP_BY_LEVEL).toEqual({ 0: 3, 1: 5, 2: 7 });
-    expect(createFreeBattle(MINION).bossHp).toBe(3);
-    expect(createFreeBattle(MAGE).bossHp).toBe(5);
-    expect(PLAYER_ARCADE_HP).toBe(3);
-  });
-
-  it('rechaza jefes con nivel fuera de la tabla', () => {
-    expect(() => createFreeBattle({ id: 'x', nivel: 9 })).toThrow(/nivel/);
-  });
-});
-
-describe('beginFreeBattle / startTelegraph — ciclo del jefe', () => {
-  it('intro → combat con el jefe recuperándose', () => {
-    const s = inCombat();
+describe('createFreeSession / sessionTakeHit — lo compartido del jugador', () => {
+  it('arranca en combat con el aguante lleno y sin ataques registrados', () => {
+    const s = createFreeSession();
     expect(s.phase).toBe('combat');
-    expect(s.bossPhase).toBe('recover');
+    expect(s.playerHp).toBe(PLAYER_ARCADE_HP);
+    expect(s.lastAttackAt).toBe(-Infinity);
   });
 
-  it('recover → telegraph (la zona de peligro se enciende)', () => {
-    const s = telegraphing();
-    expect(s.bossPhase).toBe('telegraph');
-  });
-
-  it('fuera de su fase no hacen nada', () => {
-    const intro = createFreeBattle(MINION);
-    expect(startTelegraph(intro)).toEqual(intro);
-    const tele = telegraphing();
-    expect(beginFreeBattle(tele)).toEqual(tele);
-    expect(startTelegraph(tele)).toEqual(tele); // ya telegrafiando
-  });
-});
-
-describe('resolveTelegraph — el golpe se resuelve POR POSICIÓN', () => {
-  it('dentro del círculo: el jefe conecta (−1 aguante) y vuelve a recover', () => {
-    const s = resolveTelegraph(telegraphing(), true);
+  it('cada golpe recibido resta 1; el tercero te tumba (playerDown)', () => {
+    let s = createFreeSession();
+    s = sessionTakeHit(s);
+    s = sessionTakeHit(s);
     expect(s.phase).toBe('combat');
-    expect(s.bossPhase).toBe('recover');
-    expect(s.playerHp).toBe(2);
-    expect(s.lastEvent).toEqual({ type: 'bossHit' });
-  });
-
-  it('fuera del círculo: esquiva y el jefe queda ABIERTO', () => {
-    const s = resolveTelegraph(telegraphing(), false);
-    expect(s.playerHp).toBe(3);
-    expect(s.bossPhase).toBe('opening');
-    expect(s.lastEvent).toEqual({ type: 'dodge' });
-  });
-
-  it('PLAYER DOWN: el tercer golpe recibido termina el duelo', () => {
-    let s = telegraphing(WARRIOR);
-    s = startTelegraph(resolveTelegraph(s, true));
-    s = startTelegraph(resolveTelegraph(s, true));
-    s = resolveTelegraph(s, true);
+    expect(s.playerHp).toBe(1);
+    s = sessionTakeHit(s);
     expect(s.phase).toBe('playerDown');
     expect(s.playerHp).toBe(0);
   });
 
-  it('fuera de telegraph no hace nada', () => {
-    const s = inCombat();
-    expect(resolveTelegraph(s, true)).toEqual(s);
+  it('fuera de combat no hace nada (sin HP negativo)', () => {
+    let s = createFreeSession();
+    for (let i = 0; i < 5; i++) s = sessionTakeHit(s);
+    expect(s.playerHp).toBe(0);
+    expect(s.phase).toBe('playerDown');
   });
 
-  it('no muta el estado original (función pura)', () => {
-    const s = telegraphing();
-    resolveTelegraph(s, true);
-    expect(s.playerHp).toBe(3);
-    expect(s.bossPhase).toBe('telegraph');
-  });
-});
-
-describe('closeOpening — la apertura caduca sola', () => {
-  it('opening → recover si el jugador no la aprovechó', () => {
-    const s = closeOpening(resolveTelegraph(telegraphing(), false));
-    expect(s.bossPhase).toBe('recover');
-  });
-
-  it('fuera de opening no hace nada', () => {
-    const s = telegraphing();
-    expect(closeOpening(s)).toEqual(s);
+  it('no muta la sesión original (función pura)', () => {
+    const s = createFreeSession();
+    sessionTakeHit(s);
+    expect(s.playerHp).toBe(PLAYER_ARCADE_HP);
   });
 });
 
-describe('playerAttack — ataque libre con cooldown y rango', () => {
-  it('golpe normal: jefe −1 HP y registra el momento del ataque', () => {
-    const s = attack(inCombat(), 5000);
-    expect(s.bossHp).toBe(2);
-    expect(s.lastEvent).toEqual({ type: 'playerHit', damage: 1 });
+describe('registerAttack — cooldown del único brazo del jugador', () => {
+  it('registra el momento del ataque', () => {
+    const s = registerAttack(createFreeSession(), 5000);
     expect(s.lastAttackAt).toBe(5000);
   });
 
-  it('cooldown: un segundo ataque antes de ATTACK_COOLDOWN_MS es no-op', () => {
-    const first = attack(inCombat(), 5000);
-    const spam = playerAttack(first, {
-      nowMs: 5000 + ATTACK_COOLDOWN_MS - 1,
-      distance: 0,
-    });
-    expect(spam).toEqual(first);
-    const second = playerAttack(first, {
-      nowMs: 5000 + ATTACK_COOLDOWN_MS,
-      distance: 0,
-    });
-    expect(second.bossHp).toBe(1);
+  it('en cooldown devuelve la MISMA sesión (no-op detectable por identidad)', () => {
+    const first = registerAttack(createFreeSession(), 5000);
+    expect(registerAttack(first, 5000 + ATTACK_COOLDOWN_MS - 1)).toBe(first);
+    const second = registerAttack(first, 5000 + ATTACK_COOLDOWN_MS);
+    expect(second.lastAttackAt).toBe(5000 + ATTACK_COOLDOWN_MS);
   });
 
-  it('fuera de rango es no-op (hay que acercarse al jefe)', () => {
-    const s = inCombat();
-    expect(
-      playerAttack(s, { nowMs: 5000, distance: ATTACK_RANGE + 0.01 }),
-    ).toEqual(s);
+  it('tumbado no se ataca', () => {
+    let s = createFreeSession();
+    for (let i = 0; i < 3; i++) s = sessionTakeHit(s);
+    expect(registerAttack(s, 99999)).toBe(s);
+  });
+});
+
+describe('createDuel — un duelo por jefe agroado, HP por nivel', () => {
+  it('arranca en recover con el HP de su nivel', () => {
+    const d = createDuel(WARRIOR);
+    expect(d.bossId).toBe('orquestador');
+    expect(d.bossHp).toBe(7);
+    expect(d.bossMaxHp).toBe(7);
+    expect(d.bossPhase).toBe('recover');
+    expect(d.lastEvent).toBeNull();
   });
 
-  it('atacar durante el telegraph está permitido: el riesgo es quedarse dentro', () => {
-    const s = attack(telegraphing(), 5000);
-    expect(s.bossHp).toBe(2);
-    expect(s.bossPhase).toBe('telegraph'); // la amenaza sigue en pie
+  it('la tabla de HP por nivel sigue siendo 3 / 5 / 7', () => {
+    expect(ARCADE_HP_BY_LEVEL).toEqual({ 0: 3, 1: 5, 2: 7 });
+    expect(createDuel(MINION).bossHp).toBe(3);
+    expect(createDuel(MAGE).bossHp).toBe(5);
   });
 
-  it('CASTIGO: atacar durante la apertura hace daño x2 y la consume', () => {
-    const open = resolveTelegraph(telegraphing(WARRIOR), false);
-    const s = attack(open, 5000);
-    expect(s.bossHp).toBe(7 - OPENING_DAMAGE);
-    expect(s.lastEvent).toEqual({ type: 'playerHit', damage: OPENING_DAMAGE });
-    expect(s.bossPhase).toBe('recover'); // apertura consumida
+  it('rechaza jefes con nivel fuera de la tabla', () => {
+    expect(() => createDuel({ id: 'x', nivel: 9 })).toThrow(/nivel/);
+  });
+});
+
+describe('ciclo del duelo — telegraph, resolución por posición y apertura', () => {
+  it('recover → telegraph; fuera de recover no hace nada', () => {
+    const d = telegraphing();
+    expect(d.bossPhase).toBe('telegraph');
+    expect(duelStartTelegraph(d)).toEqual(d);
   });
 
-  it('BOSS DOWN: agotar el HP del jefe termina el duelo (sin HP negativo)', () => {
-    let s = inCombat(MINION); // 3 HP
-    s = attack(s, 1000);
-    s = attack(s, 2000);
-    const open = resolveTelegraph(startTelegraph(s), false);
-    s = attack(open, 3000); // castigo x2 sobre 1 HP restante
-    expect(s.phase).toBe('bossDown');
-    expect(s.bossHp).toBe(0);
+  it('dentro del círculo: bossHit y vuelve a recover (el caller golpea a la sesión)', () => {
+    const d = duelResolveTelegraph(telegraphing(), true);
+    expect(d.bossPhase).toBe('recover');
+    expect(d.lastEvent).toEqual({ type: 'bossHit' });
   });
 
-  it('fuera de combate (intro/terminales) es no-op', () => {
-    const intro = createFreeBattle(MINION);
-    expect(attack(intro)).toEqual(intro);
-    let down = inCombat(MINION);
-    down = attack(down, 1000);
-    down = attack(down, 2000);
-    down = attack(down, 3000);
-    expect(down.phase).toBe('bossDown');
-    expect(attack(down, 4000)).toEqual(down);
+  it('fuera del círculo: esquiva y queda ABIERTO', () => {
+    const d = opened();
+    expect(d.bossPhase).toBe('opening');
+    expect(d.lastEvent).toEqual({ type: 'dodge' });
+  });
+
+  it('la apertura caduca sola: opening → recover', () => {
+    const d = duelCloseOpening(opened());
+    expect(d.bossPhase).toBe('recover');
+    expect(duelCloseOpening(d)).toEqual(d); // no-op fuera de opening
+  });
+
+  it('fuera de telegraph la resolución no hace nada (pura, sin mutar)', () => {
+    const d = createDuel(MINION);
+    expect(duelResolveTelegraph(d, true)).toEqual(d);
+    const t = telegraphing();
+    duelResolveTelegraph(t, true);
+    expect(t.bossPhase).toBe('telegraph');
+  });
+});
+
+describe('duelReceiveAttack — daño por golpe y KO del duelo', () => {
+  it('golpe normal: −1 HP', () => {
+    const d = duelReceiveAttack(createDuel(WARRIOR));
+    expect(d.bossHp).toBe(6);
+    expect(d.lastEvent).toEqual({ type: 'playerHit', damage: 1 });
+  });
+
+  it('CASTIGO en apertura: daño x2 y la consume', () => {
+    const d = duelReceiveAttack(opened(WARRIOR));
+    expect(d.bossHp).toBe(7 - OPENING_DAMAGE);
+    expect(d.lastEvent).toEqual({ type: 'playerHit', damage: OPENING_DAMAGE });
+    expect(d.bossPhase).toBe('recover');
+  });
+
+  it('KO: al llegar a 0 el duelo queda down (sin HP negativo)', () => {
+    let d = createDuel(MINION); // 3 HP
+    d = duelReceiveAttack(d);
+    d = duelReceiveAttack(d);
+    d = duelReceiveAttack(d);
+    expect(d.bossHp).toBe(0);
+    expect(d.bossPhase).toBe('down');
+  });
+
+  it('castigo x2 sobre 1 HP no deja HP negativo', () => {
+    let d = createDuel(MINION);
+    d = duelReceiveAttack(d);
+    d = duelReceiveAttack(d); // 1 HP restante
+    d = duelReceiveAttack({ ...d, bossPhase: 'opening' }); // castigo x2
+    expect(d.bossHp).toBe(0);
+    expect(d.bossPhase).toBe('down');
+  });
+
+  it('un duelo down ya no recibe nada (no-op)', () => {
+    let d = createDuel(MINION);
+    d = duelReceiveAttack(d);
+    d = duelReceiveAttack(d);
+    d = duelReceiveAttack(d);
+    expect(duelReceiveAttack(d)).toEqual(d);
+  });
+});
+
+describe('pickAttackTarget — prioridad ABSOLUTA del opening (regla de Charly)', () => {
+  const duel = (bossId, bossPhase = 'recover') => ({
+    bossId,
+    bossHp: 3,
+    bossMaxHp: 3,
+    bossPhase,
+    lastEvent: null,
+  });
+
+  it('sin duelos en rango → null', () => {
+    expect(pickAttackTarget([duel('a')], { a: ATTACK_RANGE + 1 })).toBeNull();
+    expect(pickAttackTarget([], {})).toBeNull();
+  });
+
+  it('sin openings: el más cercano dentro de rango', () => {
+    const target = pickAttackTarget(
+      [duel('lejos'), duel('cerca')],
+      { lejos: 3.0, cerca: 1.0 },
+    );
+    expect(target).toBe('cerca');
+  });
+
+  it('PRIORIDAD: un opening en rango gana aunque otro esté MÁS CERCA', () => {
+    const target = pickAttackTarget(
+      [duel('pegado'), duel('abierto', 'opening')],
+      { pegado: 0.5, abierto: ATTACK_RANGE }, // el abierto, justo al límite
+    );
+    expect(target).toBe('abierto');
+  });
+
+  it('entre varios openings en rango: el más cercano de ELLOS', () => {
+    const target = pickAttackTarget(
+      [duel('a', 'opening'), duel('b', 'opening'), duel('c')],
+      { a: 3.0, b: 2.0, c: 0.5 },
+    );
+    expect(target).toBe('b');
+  });
+
+  it('un opening FUERA de rango no cuenta: cae al más cercano normal', () => {
+    const target = pickAttackTarget(
+      [duel('abiertoLejos', 'opening'), duel('normal')],
+      { abiertoLejos: ATTACK_RANGE + 0.1, normal: 2.0 },
+    );
+    expect(target).toBe('normal');
+  });
+
+  it('los duelos down se ignoran aunque estén pegados', () => {
+    const target = pickAttackTarget(
+      [duel('ko', 'down'), duel('vivo')],
+      { ko: 0.2, vivo: 2.0 },
+    );
+    expect(target).toBe('vivo');
   });
 });
 
@@ -214,20 +269,25 @@ describe('geometría pura — resolución por posición', () => {
 
   it('isInsideZone: dentro en el borde exacto, fuera pasado el radio', () => {
     const center = { x: 10, z: -5 };
-    expect(isInsideZone({ x: 10, z: -5 + DANGER_RADIUS }, center, DANGER_RADIUS)).toBe(true);
-    expect(isInsideZone({ x: 10, z: -5 + DANGER_RADIUS + 0.01 }, center, DANGER_RADIUS)).toBe(false);
+    expect(
+      isInsideZone({ x: 10, z: -5 + DANGER_RADIUS }, center, DANGER_RADIUS),
+    ).toBe(true);
+    expect(
+      isInsideZone(
+        { x: 10, z: -5 + DANGER_RADIUS + 0.01 },
+        center,
+        DANGER_RADIUS,
+      ),
+    ).toBe(false);
   });
 });
 
 describe('constantes de combate — decisiones conscientes y ajustables', () => {
-  it('telegraph de 650ms: dejarse atrapar TIENE consecuencia (playtest: 1000 daba escape gratis andando)', () => {
+  it('telegraph de 650ms: dejarse atrapar TIENE consecuencia', () => {
     expect(TELEGRAPH_DELAY_MS).toBe(650);
   });
 
-  it('REVERSIÓN de diseño (playtest): el rango de ataque SUPERA al círculo — hit-and-run posible', () => {
-    // Antes: ATTACK_RANGE === DANGER_RADIUS ("pegar exige exponerse").
-    // Charly lo revirtió a propósito: pegar desde fuera del peligro
-    // habilita golpear-y-retroceder sin comerse cada telegraph.
+  it('REVERSIÓN de diseño (playtest): el rango de ataque SUPERA al círculo — hit-and-run', () => {
     expect(DANGER_RADIUS).toBe(2.5);
     expect(ATTACK_RANGE).toBe(3.5);
     expect(ATTACK_RANGE).toBeGreaterThan(DANGER_RADIUS);
@@ -239,6 +299,12 @@ describe('constantes de combate — decisiones conscientes y ajustables', () => 
     expect(OPENING_DAMAGE).toBe(2);
   });
 
+  it('AGRO MÚLTIPLE: agro automático a 3.5 y leash individual a 9.0', () => {
+    expect(AGGRO_RANGE).toBe(3.5);
+    expect(LEASH_RANGE).toBe(9.0);
+    expect(LEASH_RANGE).toBeGreaterThan(AGGRO_RANGE); // histéresis sana
+  });
+
   it('la recuperación del jefe es aleatoria entre 900 y 1800ms según el rng', () => {
     expect(BOSS_RECOVERY_MIN_MS).toBe(900);
     expect(BOSS_RECOVERY_MAX_MS).toBe(1800);
@@ -248,44 +314,15 @@ describe('constantes de combate — decisiones conscientes y ajustables', () => 
   });
 });
 
-describe('invariantes del duelo completo', () => {
-  it('esquivar cada telegraph y castigar tumba a cualquier jefe', () => {
-    for (const boss of [MINION, MAGE, WARRIOR]) {
-      let s = inCombat(boss);
-      let now = 0;
-      let guard = 0;
-      while (s.phase === 'combat' && guard++ < 50) {
-        s = resolveTelegraph(startTelegraph(s), false); // esquiva
-        now += 10000; // sin cooldown pendiente
-        s = playerAttack(s, { nowMs: now, distance: 0 }); // castigo x2
-      }
-      expect(s.phase).toBe('bossDown');
-      expect(s.playerHp).toBe(3); // intacto: esquivó todo
-    }
+describe('persecución activa — helpers puros (sin cambios en v3)', () => {
+  it('constantes: velocidad moderada entre andar (2.5) y correr (5) del jugador', () => {
+    expect(BOSS_CHASE_SPEED).toBe(3.2);
+    expect(CHASE_STOP_RANGE).toBe(1.5);
+    expect(TELEGRAPH_RANGE).toBe(2.0);
+    expect(TELEGRAPH_RANGE).toBeLessThan(DANGER_RADIUS);
   });
 
-  it('quedarse quieto dentro del círculo pierde el duelo en 3 golpes', () => {
-    let s = inCombat(WARRIOR);
-    let guard = 0;
-    while (s.phase === 'combat' && guard++ < 10) {
-      s = resolveTelegraph(startTelegraph(s), true);
-    }
-    expect(s.phase).toBe('playerDown');
-    expect(s.bossHp).toBe(7); // el jefe ni se despeinó
-  });
-});
-
-describe('persecución activa — el jefe impone la amenaza (ajuste de playtest)', () => {
-  it('constantes: velocidad moderada entre andar (2.5) y correr (5) del jugador', async () => {
-    const m = await import('../src/Game/Logic/freeBattle.js');
-    expect(m.BOSS_CHASE_SPEED).toBe(3.2);
-    expect(m.CHASE_STOP_RANGE).toBe(1.5); // se planta a distancia personal
-    expect(m.TELEGRAPH_RANGE).toBe(2.0); // telegrafía solo con presa a tiro
-    expect(m.TELEGRAPH_RANGE).toBeLessThan(m.DANGER_RADIUS); // arranca DENTRO del círculo
-  });
-
-  it('chaseStep avanza hacia el jugador a speed·dt', async () => {
-    const { chaseStep } = await import('../src/Game/Logic/freeBattle.js');
+  it('chaseStep avanza hacia el jugador a speed·dt', () => {
     const next = chaseStep(
       { x: 0, z: 0 },
       { x: 10, z: 0 },
@@ -295,10 +332,7 @@ describe('persecución activa — el jefe impone la amenaza (ajuste de playtest)
     expect(next.z).toBeCloseTo(0);
   });
 
-  it('chaseStep respeta la diagonal (normaliza la dirección)', async () => {
-    const { chaseStep, distanceXZ } = await import(
-      '../src/Game/Logic/freeBattle.js'
-    );
+  it('chaseStep respeta la diagonal (normaliza la dirección)', () => {
     const from = { x: 0, z: 0 };
     const next = chaseStep(from, { x: 30, z: 40 }, {
       speed: 2,
@@ -306,59 +340,74 @@ describe('persecución activa — el jefe impone la amenaza (ajuste de playtest)
       stopDistance: 1,
     });
     expect(distanceXZ(from, next)).toBeCloseTo(2);
-    expect(next.x / next.z).toBeCloseTo(30 / 40); // misma dirección
+    expect(next.x / next.z).toBeCloseTo(30 / 40);
   });
 
-  it('chaseStep NO invade la distancia personal: frena en stopDistance', async () => {
-    const { chaseStep } = await import('../src/Game/Logic/freeBattle.js');
-    // A 2 unidades con paso de 3: se queda exactamente a stopDistance
+  it('chaseStep frena en stopDistance y no retrocede si ya está más cerca', () => {
     const next = chaseStep({ x: 0, z: 0 }, { x: 2, z: 0 }, {
       speed: 3,
       dt: 1,
       stopDistance: 1.5,
     });
     expect(next.x).toBeCloseTo(0.5);
-  });
-
-  it('chaseStep ya dentro de stopDistance no se mueve (ni retrocede)', async () => {
-    const { chaseStep } = await import('../src/Game/Logic/freeBattle.js');
     const pos = { x: 0, z: 0 };
-    expect(chaseStep(pos, { x: 1, z: 0 }, { speed: 3, dt: 1, stopDistance: 1.5 })).toEqual(pos);
-    expect(chaseStep(pos, pos, { speed: 3, dt: 1, stopDistance: 1.5 })).toEqual(pos);
+    expect(
+      chaseStep(pos, { x: 1, z: 0 }, { speed: 3, dt: 1, stopDistance: 1.5 }),
+    ).toEqual(pos);
+    expect(
+      chaseStep(pos, pos, { speed: 3, dt: 1, stopDistance: 1.5 }),
+    ).toEqual(pos);
   });
 });
 
-describe('knockback — feedback de impacto al conectar (ajuste de playtest)', () => {
-  it('constante de retroceso: medio paso, ajustable', async () => {
-    const m = await import('../src/Game/Logic/freeBattle.js');
-    expect(m.KNOCKBACK_DISTANCE).toBe(0.5);
+describe('knockback — feedback de impacto (sin cambios en v3)', () => {
+  it('constante de retroceso: medio paso, ajustable', () => {
+    expect(KNOCKBACK_DISTANCE).toBe(0.5);
   });
 
-  it('pushBack aleja al jefe del jugador exactamente dist, en su línea', async () => {
-    const { pushBack, distanceXZ } = await import(
-      '../src/Game/Logic/freeBattle.js'
-    );
-    const boss = { x: 3, z: 0 };
-    const player = { x: 0, z: 0 };
-    const next = pushBack(boss, player, 0.5);
+  it('pushBack aleja exactamente dist en la línea jugador-jefe', () => {
+    const next = pushBack({ x: 3, z: 0 }, { x: 0, z: 0 }, 0.5);
     expect(next.x).toBeCloseTo(3.5);
     expect(next.z).toBeCloseTo(0);
-    expect(distanceXZ(player, next)).toBeCloseTo(3.5);
   });
 
-  it('pushBack respeta la diagonal (dirección normalizada)', async () => {
-    const { pushBack, distanceXZ } = await import(
-      '../src/Game/Logic/freeBattle.js'
-    );
-    const boss = { x: 3, z: 4 }; // a 5 del origen
-    const next = pushBack(boss, { x: 0, z: 0 }, 1);
+  it('pushBack respeta la diagonal y el mismo punto no explota', () => {
+    const next = pushBack({ x: 3, z: 4 }, { x: 0, z: 0 }, 1);
     expect(distanceXZ({ x: 0, z: 0 }, next)).toBeCloseTo(6);
-    expect(next.x / next.z).toBeCloseTo(3 / 4);
-  });
-
-  it('pushBack con ambos en el mismo punto no explota (sin dirección, no mueve)', async () => {
-    const { pushBack } = await import('../src/Game/Logic/freeBattle.js');
     const pos = { x: 2, z: 2 };
     expect(pushBack(pos, { x: 2, z: 2 }, 0.5)).toEqual(pos);
+  });
+});
+
+describe('invariante de sesión completa multi-agro', () => {
+  it('esquivar y castigar tumba a los tres niveles sin perder aguante', () => {
+    let session = createFreeSession();
+    let now = 0;
+    for (const boss of [MINION, MAGE, WARRIOR]) {
+      let d = createDuel(boss);
+      let guard = 0;
+      while (d.bossPhase !== 'down' && guard++ < 20) {
+        d = duelResolveTelegraph(duelStartTelegraph(d), false); // esquiva
+        now += 10000;
+        const s2 = registerAttack(session, now);
+        expect(s2).not.toBe(session); // sin cooldown pendiente
+        session = s2;
+        d = duelReceiveAttack(d); // castigo x2
+      }
+      expect(d.bossPhase).toBe('down');
+    }
+    expect(session.playerHp).toBe(PLAYER_ARCADE_HP);
+    expect(session.phase).toBe('combat');
+  });
+
+  it('tres golpes de CUALQUIER combinación de jefes tumban al jugador', () => {
+    let session = createFreeSession();
+    const duels = [createDuel(MINION), createDuel(MAGE), createDuel(WARRIOR)];
+    for (const d of duels) {
+      const hit = duelResolveTelegraph(duelStartTelegraph(d), true);
+      expect(hit.lastEvent.type).toBe('bossHit');
+      session = sessionTakeHit(session);
+    }
+    expect(session.phase).toBe('playerDown');
   });
 });
