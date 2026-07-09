@@ -17,6 +17,7 @@ import {
   availableBosses,
 } from '../Logic/proximity.js';
 import { validateBosses } from '../Logic/contentValidation.js';
+import { challengeAction } from '../Logic/encounterInput.js';
 import BOSSES from '../../content/bosses.json';
 
 export default class World {
@@ -121,20 +122,28 @@ export default class World {
     }
 
     // Con un aviso activo (flanco de subida): E = batalla de preguntas,
-    // F = batalla libre arcade (mismo jefe, sin tocar el progreso)
+    // F = batalla libre arcade (mismo jefe, sin tocar el progreso).
+    // challengeAction devuelve null si no hay flanco: en ese caso NO se
+    // toca el banner (regresión 6e037cc: un hide() por frame lo mataba).
     const eDown = Boolean(this.game.keyboard.keys.e);
     const fDown = Boolean(this.game.keyboard.keys.f);
-    const challenge = (eEdge, fEdge) => {
-      if (!this.encounterSensor.currentBossId) return;
-      const bossId = this.encounterSensor.currentBossId;
-      const boss = BOSSES.find((b) => b.id === bossId);
-      const npc = this.bossNpcById[bossId];
-      if (!boss || !npc) return;
-      this.encounterBanner.hide();
-      if (eEdge) this.battleSystem.start(boss, npc);
-      else if (fEdge) this.freeBattleSystem.start(boss, npc);
-    };
-    challenge(eDown && !this._prevE, fDown && !this._prevF);
+    const action = challengeAction({
+      eDown,
+      fDown,
+      prevE: this._prevE,
+      prevF: this._prevF,
+      bossId: this.encounterSensor.currentBossId,
+    });
+    if (action) {
+      const boss = BOSSES.find((b) => b.id === action.bossId);
+      const npc = this.bossNpcById[action.bossId];
+      if (boss && npc) {
+        this.encounterBanner.hide();
+        const system =
+          action.type === 'learn' ? this.battleSystem : this.freeBattleSystem;
+        system.start(boss, npc);
+      }
+    }
     this._prevE = eDown;
     this._prevF = fDown;
   }
