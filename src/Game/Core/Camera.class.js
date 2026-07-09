@@ -21,6 +21,13 @@ export default class Camera {
     this._desiredTarget = new THREE.Vector3();
     this._targetShift = new THREE.Vector3();
 
+    // Efectos de impacto (batalla): shake y punch-zoom. Se aplican como un
+    // offset que se REVIERTE al inicio del siguiente frame, para que
+    // OrbitControls nunca vea la posición alterada (cero drift acumulado).
+    this._shake = null;
+    this._zoom = null;
+    this._effectOffset = new THREE.Vector3();
+
     this.setPerspectiveCameraInstance(fov, near, far);
     this.setOrbitControls();
   }
@@ -34,6 +41,19 @@ export default class Camera {
     this.followTarget = object3D;
     this.followOffset.copy(offset);
     this.controls.enablePan = false;
+  }
+
+  /** Sacudida breve de cámara (impacto de golpe). */
+  shake(intensity = 0.12, duration = 0.25) {
+    this._shake = { intensity, duration, remaining: duration };
+  }
+
+  /**
+   * Acercamiento momentáneo y regreso (curva seno): factor < 1 acerca.
+   * Para el golpe normal un toque sutil; para el fatality, marcado.
+   */
+  punchZoom(factor = 0.88, duration = 0.3) {
+    this._zoom = { factor, duration, remaining: duration };
   }
 
   setPerspectiveCameraInstance(fov, near, far) {
@@ -88,6 +108,11 @@ export default class Camera {
   }
 
   update() {
+    // Revertir el offset de efectos del frame anterior ANTES de que
+    // OrbitControls lea la posición (los efectos nunca contaminan su estado)
+    this.cameraInstance.position.sub(this._effectOffset);
+    this._effectOffset.set(0, 0, 0);
+
     if (this.followTarget) {
       this._desiredTarget
         .copy(this.followTarget.position)
@@ -102,5 +127,45 @@ export default class Camera {
     }
 
     this.controls.update();
+    this.applyImpactEffects();
+  }
+
+  applyImpactEffects() {
+    const delta = this.game.time?.delta ?? 0;
+
+    if (this._zoom) {
+      this._zoom.remaining -= delta;
+      if (this._zoom.remaining <= 0) {
+        this._zoom = null;
+      } else {
+        const t = 1 - this._zoom.remaining / this._zoom.duration;
+        // seno: entra, toca el factor máximo a mitad, y regresa suave
+        const k = 1 - (1 - this._zoom.factor) * Math.sin(Math.PI * t);
+        const toCamera = this.cameraInstance.position
+          .clone()
+          .sub(this.controls.target);
+        this._effectOffset.add(toCamera.multiplyScalar(k - 1));
+      }
+    }
+
+    if (this._shake) {
+      this._shake.remaining -= delta;
+      if (this._shake.remaining <= 0) {
+        this._shake = null;
+      } else {
+        const k =
+          (this._shake.remaining / this._shake.duration) *
+          this._shake.intensity;
+        this._effectOffset.add(
+          new THREE.Vector3(
+            (Math.random() - 0.5) * 2 * k,
+            (Math.random() - 0.5) * 2 * k,
+            (Math.random() - 0.5) * 2 * k,
+          ),
+        );
+      }
+    }
+
+    this.cameraInstance.position.add(this._effectOffset);
   }
 }

@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import Game from '../Game.class';
 import BattleUI from '../UI/BattleUI.class';
 import {
@@ -93,6 +94,7 @@ export default class BattleSystem {
 
     const { correct } = this.state.lastAnswer;
     const player = this.world.player;
+    const camera = this.game.camera;
 
     if (correct) {
       player.playBattleClip(CLIPS.attack.name, {
@@ -101,6 +103,11 @@ export default class BattleSystem {
       this.npc.playBattleClip(CLIPS.hit.name, {
         fallbackName: CLIPS.hit.fallbackName,
       });
+      // Impacto: acercamiento seco + sacudida breve. El golpe que deja al
+      // jefe en 0 pega más fuerte (preludio del fatality en Continuar).
+      const fatal = this.state.bossHp <= 0;
+      camera.punchZoom(fatal ? 0.82 : 0.92, fatal ? 0.45 : 0.25);
+      camera.shake(fatal ? 0.14 : 0.07, fatal ? 0.4 : 0.22);
     } else {
       // La vida perdida se refleja de inmediato en el progreso global
       this.game.progress = loseLife(this.game.progress);
@@ -112,6 +119,8 @@ export default class BattleSystem {
       player.playBattleClip(CLIPS.hit.name, {
         fallbackName: CLIPS.hit.fallbackName,
       });
+      // Te golpean a ti: la sacudida es más violenta que el zoom
+      camera.shake(0.18, 0.35);
     }
 
     this.ui.showResolution(this.state);
@@ -143,7 +152,21 @@ export default class BattleSystem {
     this.game.progress = defeatBoss(this.game.progress, this.bossData.id);
     saveDefeated(this.game.progress.defeated);
 
+    // FATALITY: la cámara deja al jugador y sigue la caída del jefe con
+    // slow-motion breve y acercamiento; al terminar la muerte, todo vuelve.
+    const camera = this.game.camera;
+    const npc = this.npc;
+    camera.setFollowTarget(npc.model, new THREE.Vector3(0, npc.scaleFactor, 0));
+    camera.punchZoom(0.6, 1.1);
+    this.game.time.timeScale = 0.35;
+    // El slow-mo dura ~0.9s reales; la animación de muerte sigue a velocidad
+    // normal después (setTimeout corre en tiempo real, no de juego).
+    setTimeout(() => {
+      this.game.time.timeScale = 1;
+    }, 900);
+
     this.npc.die(() => {
+      camera.setFollowTarget(this.world.player.player);
       if (isGameComplete(this.game.progress)) {
         this.hud.showEndScreen({
           title: '👑 Maestro del Imperio Agéntico',

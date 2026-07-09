@@ -9,6 +9,9 @@ export default class Time extends EventEmitter {
     this.elapsedTime = 0;
     this.delta = 0;
     this.maxDelta = 0.05;
+    // Escala global del tiempo de juego (1 = normal). El BattleSystem la
+    // baja momentáneamente para el slow-motion del golpe final (fatality).
+    this.timeScale = 1;
     this.isPaused = false;
     this.pauseStart = 0;
 
@@ -19,7 +22,9 @@ export default class Time extends EventEmitter {
     const currentTime = Date.now();
 
     if (!this.isPaused) {
-      this.delta = Math.min((currentTime - this.current) / 1000, this.maxDelta);
+      this.delta =
+        Math.min((currentTime - this.current) / 1000, this.maxDelta) *
+        this.timeScale;
       this.current = currentTime;
       this.elapsedTime = (this.current - this.start) / 1000;
 
