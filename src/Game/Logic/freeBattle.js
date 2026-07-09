@@ -39,6 +39,29 @@ export const OPENING_DAMAGE = 2; // daño del golpe de castigo (normal: 1)
 export const BOSS_RECOVERY_MIN_MS = 900;
 export const BOSS_RECOVERY_MAX_MS = 1800;
 
+// Persecución activa (ajuste de playtest): el jefe camina hacia el jugador
+// mientras se recupera y solo telegrafía con la presa a tiro. Velocidad
+// moderada A PROPÓSITO: entre andar (2.5) y correr (5) del jugador — andar
+// no basta para escapar, correr sí. Distancias normalizadas por la escala
+// del jefe en el orquestador, como todo lo demás.
+export const BOSS_CHASE_SPEED = 3.2;
+export const CHASE_STOP_RANGE = 1.5; // distancia personal: no se te sube encima
+export const TELEGRAPH_RANGE = 2.0; // < DANGER_RADIUS: arrancas DENTRO del círculo
+
+/**
+ * Un paso de persecución hacia el jugador: avanza speed·dt sin rebasar la
+ * distancia personal (stopDistance) ni retroceder si ya está más cerca.
+ */
+export function chaseStep(bossPos, playerPos, { speed, dt, stopDistance }) {
+  const d = distanceXZ(bossPos, playerPos);
+  if (d <= stopDistance) return bossPos;
+  const step = Math.min(speed * dt, d - stopDistance);
+  return {
+    x: bossPos.x + ((playerPos.x - bossPos.x) / d) * step,
+    z: bossPos.z + ((playerPos.z - bossPos.z) / d) * step,
+  };
+}
+
 /** Espera aleatoria del jefe entre ataques: que no haya ritmo memorizable. */
 export function bossRecoveryDelay(rng) {
   return (

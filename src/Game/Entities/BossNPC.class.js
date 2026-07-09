@@ -100,6 +100,30 @@ export default class BossNPC {
     });
   }
 
+  /**
+   * Alterna entre Idle y el andar de esqueleto (persecución en batalla
+   * libre). Si un one-shot (ataque/hit/muerte) está al mando, no interfiere:
+   * su onFinish devuelve a Idle y el siguiente frame retoma el andar.
+   */
+  setMoving(moving) {
+    const anim = this.animation;
+    if (moving && !anim.walkAction) {
+      const clip =
+        THREE.AnimationClip.findByName(
+          this.modelResource.animations,
+          'Walking_D_Skeletons',
+        ) ??
+        THREE.AnimationClip.findByName(this.modelResource.animations, 'Walking_A');
+      if (!clip) return;
+      anim.walkAction = anim.mixer.clipAction(clip);
+    }
+    const target = moving ? anim.walkAction : anim.idleAction;
+    const from = anim.activeAction;
+    if (from !== anim.idleAction && from !== anim.walkAction) return;
+    if (!target || from === target) return;
+    anim.activeAction = crossFadeToLoop(target, from);
+  }
+
   /** Gira el jefe para encarar un punto del plano XZ (al jugador en batalla). */
   faceTowards(x, z) {
     this.model.rotation.y = Math.atan2(

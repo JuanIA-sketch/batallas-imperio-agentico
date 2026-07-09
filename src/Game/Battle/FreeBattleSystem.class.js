@@ -10,9 +10,13 @@ import {
   distanceXZ,
   isInsideZone,
   bossRecoveryDelay,
+  chaseStep,
   DANGER_RADIUS,
   TELEGRAPH_DELAY_MS,
   OPENING_MS,
+  BOSS_CHASE_SPEED,
+  CHASE_STOP_RANGE,
+  TELEGRAPH_RANGE,
 } from '../Logic/freeBattle.js';
 
 // Clips de combate (mismos nombres neutrales que la batalla educativa; se
@@ -79,6 +83,10 @@ export default class FreeBattleSystem {
     this.game.battleActive = true; // congela encuentros (no el movimiento…)
     this.game.freeBattleActive = true; // …porque este flag lo mantiene vivo
     this.npc = npc;
+    // Puesto de guardia: la persecución lo mueve, al terminar vuelve aquí
+    // (las distancias de encuentro usan las posiciones originales).
+    this.homePos = { x: npc.model.position.x, z: npc.model.position.z };
+    this.readyToStrike = false;
 
     const player = this.world.player;
     player.faceTowards(npc.model.position.x, npc.model.position.z);
@@ -119,12 +127,16 @@ export default class FreeBattleSystem {
     this.game.scene.add(this.zone);
   }
 
-  /** El jefe se recupera un tiempo aleatorio y vuelve a telegrafiar. */
+  /**
+   * El jefe se recupera un tiempo aleatorio; al cumplirse queda LISTO para
+   * atacar, pero el telegraph no se enciende hasta que la persecución lo
+   * planta a TELEGRAPH_RANGE del jugador (lo decide update(), cada frame).
+   */
   scheduleBossAttack() {
-    this.recoveryTimer = setTimeout(
-      () => this.igniteTelegraph(),
-      bossRecoveryDelay(Math.random),
-    );
+    this.readyToStrike = false;
+    this.recoveryTimer = setTimeout(() => {
+      this.readyToStrike = true;
+    }, bossRecoveryDelay(Math.random));
   }
 
   igniteTelegraph() {
@@ -264,12 +276,44 @@ export default class FreeBattleSystem {
     this.endTimer = setTimeout(() => this.endBattle(), OUTCOME_MS);
   }
 
-  /** Cada frame (desde World): el jefe encara al jugador que se mueve. */
+  /**
+   * Cada frame (desde World): el jefe encara al jugador, lo PERSIGUE
+   * mientras se recupera (la amenaza la impone él, no el jugador), el
+   * círculo lo acompaña, y con la presa a tiro enciende el telegraph.
+   */
   update() {
     if (!this.state || !this.npc) return;
     if (this.state.phase !== 'combat') return;
-    const p = this.world.player.player.position;
-    this.npc.faceTowards(p.x, p.z);
+    const npc = this.npc;
+    const playerPos = this.world.player.player.position;
+    npc.faceTowards(playerPos.x, playerPos.z);
+
+    const scale = npc.scaleFactor;
+    if (this.state.bossPhase === 'recover') {
+      const next = chaseStep(npc.model.position, playerPos, {
+        speed: BOSS_CHASE_SPEED,
+        dt: this.game.time.delta,
+        stopDistance: CHASE_STOP_RANGE * scale,
+      });
+      const moving =
+        next.x !== npc.model.position.x || next.z !== npc.model.position.z;
+      npc.model.position.x = next.x;
+      npc.model.position.z = next.z;
+      npc.setMoving(moving);
+
+      const normalized =
+        distanceXZ(npc.model.position, playerPos) / scale;
+      if (this.readyToStrike && normalized <= TELEGRAPH_RANGE) {
+        this.readyToStrike = false;
+        npc.setMoving(false);
+        this.igniteTelegraph();
+      }
+    } else {
+      npc.setMoving(false); // telegrafiando o abierto: plantado
+    }
+
+    // El círculo de peligro viaja con el jefe (persecución y knockback)
+    this.zone.position.set(npc.model.position.x, 0.03, npc.model.position.z);
   }
 
   clearTimers() {
@@ -282,6 +326,13 @@ export default class FreeBattleSystem {
   endBattle() {
     this.clearTimers();
     window.removeEventListener('keydown', this._onKeyDown);
+    if (this.npc && this.homePos) {
+      // El guardián vuelve a su puesto (coherente con bossPlacement y el
+      // sensor de encuentros; el esqueleto "recomponiéndose" lo justifica)
+      this.npc.setMoving(false);
+      this.npc.model.position.x = this.homePos.x;
+      this.npc.model.position.z = this.homePos.z;
+    }
     if (this.zone) {
       this.game.scene.remove(this.zone);
       this.zone.geometry.dispose();

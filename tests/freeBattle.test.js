@@ -270,3 +270,56 @@ describe('invariantes del duelo completo', () => {
     expect(s.bossHp).toBe(7); // el jefe ni se despeinó
   });
 });
+
+describe('persecución activa — el jefe impone la amenaza (ajuste de playtest)', () => {
+  it('constantes: velocidad moderada entre andar (2.5) y correr (5) del jugador', async () => {
+    const m = await import('../src/Game/Logic/freeBattle.js');
+    expect(m.BOSS_CHASE_SPEED).toBe(3.2);
+    expect(m.CHASE_STOP_RANGE).toBe(1.5); // se planta a distancia personal
+    expect(m.TELEGRAPH_RANGE).toBe(2.0); // telegrafía solo con presa a tiro
+    expect(m.TELEGRAPH_RANGE).toBeLessThan(m.DANGER_RADIUS); // arranca DENTRO del círculo
+  });
+
+  it('chaseStep avanza hacia el jugador a speed·dt', async () => {
+    const { chaseStep } = await import('../src/Game/Logic/freeBattle.js');
+    const next = chaseStep(
+      { x: 0, z: 0 },
+      { x: 10, z: 0 },
+      { speed: 3.2, dt: 0.5, stopDistance: 1.5 },
+    );
+    expect(next.x).toBeCloseTo(1.6);
+    expect(next.z).toBeCloseTo(0);
+  });
+
+  it('chaseStep respeta la diagonal (normaliza la dirección)', async () => {
+    const { chaseStep, distanceXZ } = await import(
+      '../src/Game/Logic/freeBattle.js'
+    );
+    const from = { x: 0, z: 0 };
+    const next = chaseStep(from, { x: 30, z: 40 }, {
+      speed: 2,
+      dt: 1,
+      stopDistance: 1,
+    });
+    expect(distanceXZ(from, next)).toBeCloseTo(2);
+    expect(next.x / next.z).toBeCloseTo(30 / 40); // misma dirección
+  });
+
+  it('chaseStep NO invade la distancia personal: frena en stopDistance', async () => {
+    const { chaseStep } = await import('../src/Game/Logic/freeBattle.js');
+    // A 2 unidades con paso de 3: se queda exactamente a stopDistance
+    const next = chaseStep({ x: 0, z: 0 }, { x: 2, z: 0 }, {
+      speed: 3,
+      dt: 1,
+      stopDistance: 1.5,
+    });
+    expect(next.x).toBeCloseTo(0.5);
+  });
+
+  it('chaseStep ya dentro de stopDistance no se mueve (ni retrocede)', async () => {
+    const { chaseStep } = await import('../src/Game/Logic/freeBattle.js');
+    const pos = { x: 0, z: 0 };
+    expect(chaseStep(pos, { x: 1, z: 0 }, { speed: 3, dt: 1, stopDistance: 1.5 })).toEqual(pos);
+    expect(chaseStep(pos, pos, { speed: 3, dt: 1, stopDistance: 1.5 })).toEqual(pos);
+  });
+});

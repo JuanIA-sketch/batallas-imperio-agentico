@@ -2,21 +2,20 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import FreeBattleSystem from '../src/Game/Battle/FreeBattleSystem.class.js';
 import {
   ATTACK_COOLDOWN_MS,
-  TELEGRAPH_DELAY_MS,
-  BOSS_RECOVERY_MAX_MS,
-  OPENING_MS,
+  CHASE_STOP_RANGE,
+  TELEGRAPH_RANGE,
 } from '../src/Game/Logic/freeBattle.js';
 
 /**
  * "Playtest headless" del ciclo de vida completo del Modo Batalla Libre:
- * timers falsos + stubs de mundo/jefe/UI (los clips "terminan" al instante).
+ * timers falsos + stubs de mundo/jefe/UI (los clips "terminan" al instante)
+ * y frames simulados (update() + avance de reloj), como el bucle real.
  *
- * REGRESIÓN (bug reportado por Charly): tras terminar una batalla libre
- * (victoria O derrota), el banner de encuentro no volvía a aparecer para
- * ningún jefe. La sospecha: game.battleActive / game.freeBattleActive se
- * quedan en true al terminar — updateEncounters queda muerto para siempre.
- * Estos tests juegan duelos completos y exigen que TODOS los flags y
- * recursos queden liberados al final, gane quien gane.
+ * Cubre las REGRESIONES del playtest de Charly:
+ * - flags liberados al terminar (victoria Y derrota) → el banner puede
+ *   volver (el rearm del sensor se testea en proximity.test.js);
+ * - el jefe PERSIGUE al jugador y solo telegrafía con la presa a tiro;
+ * - al terminar, el jefe vuelve a su puesto de guardia.
  */
 
 const MINION = { id: 'umbral', nombre: 'El Guardián del Umbral', nivel: 0 };
@@ -39,6 +38,7 @@ function makeStubs() {
     scaleFactor: 1,
     model: { position: { x: 0, y: 0, z: 0 } },
     faceTowards: vi.fn(),
+    setMoving: vi.fn(),
     playBattleClip: vi.fn((name, opts = {}) => opts.onFinish?.()),
   };
   const ui = {
@@ -54,14 +54,35 @@ function makeStubs() {
   return { game, player, npc, ui, world };
 }
 
-/** Deja pasar la recuperación del jefe y su telegraph completo. */
-function bossFullSwing() {
-  vi.advanceTimersByTime(BOSS_RECOVERY_MAX_MS + TELEGRAPH_DELAY_MS);
-}
-
 describe('ciclo de vida del Modo Batalla Libre (headless)', () => {
   let stubs;
   let system;
+
+  const bossPlayerDistance = () => {
+    const b = stubs.npc.model.position;
+    const p = stubs.player.player.position;
+    return Math.hypot(b.x - p.x, b.z - p.z);
+  };
+
+  /** Simula frames reales: reloj + update() por paso. */
+  const frames = (ms, step = 50) => {
+    for (let t = 0; t < ms; t += step) {
+      stubs.game.time.delta = step / 1000;
+      vi.advanceTimersByTime(step);
+      system.update();
+    }
+  };
+
+  /** Corre frames hasta cumplir la condición (o revienta el presupuesto). */
+  const framesUntil = (cond, maxMs = 40000, step = 50) => {
+    for (let t = 0; t < maxMs; t += step) {
+      stubs.game.time.delta = step / 1000;
+      vi.advanceTimersByTime(step);
+      system.update();
+      if (cond()) return true;
+    }
+    return false;
+  };
 
   beforeEach(() => {
     vi.useFakeTimers({
@@ -87,6 +108,30 @@ describe('ciclo de vida del Modo Batalla Libre (headless)', () => {
     expect(stubs.ui.open).toHaveBeenCalled();
   });
 
+  it('PERSECUCIÓN: el jefe acorta distancia frame a frame y camina (setMoving)', () => {
+    stubs.player.player.position.z = 10;
+    system.start(MINION, stubs.npc);
+    frames(1000);
+    const d1 = bossPlayerDistance();
+    expect(d1).toBeLessThan(10); // ya avanzó hacia el jugador
+    expect(stubs.npc.setMoving).toHaveBeenCalledWith(true);
+    frames(600);
+    expect(bossPlayerDistance()).toBeLessThan(d1); // y sigue avanzando
+  });
+
+  it('PERSECUCIÓN: solo telegrafía con la presa a tiro (TELEGRAPH_RANGE)', () => {
+    stubs.player.player.position.z = 12;
+    system.start(MINION, stubs.npc);
+    const ignited = framesUntil(
+      () => system.state?.bossPhase === 'telegraph',
+      15000,
+    );
+    expect(ignited).toBe(true);
+    // En el frame del encendido, el jefe está a rango de telegraph
+    expect(bossPlayerDistance()).toBeLessThanOrEqual(TELEGRAPH_RANGE + 0.2);
+    expect(bossPlayerDistance()).toBeGreaterThanOrEqual(CHASE_STOP_RANGE);
+  });
+
   it('REGRESIÓN victoria: al tumbar al jefe TODO queda liberado (banner listo)', () => {
     system.start(MINION, stubs.npc);
     // Minion: 3 HP. El jugador pega 3 veces junto al jefe, respetando cooldown.
@@ -95,8 +140,7 @@ describe('ciclo de vida del Modo Batalla Libre (headless)', () => {
       vi.advanceTimersByTime(ATTACK_COOLDOWN_MS + 50);
     }
     expect(system.state?.phase ?? 'ended').toMatch(/bossDown|ended/);
-    // Muerte + pausa tendido + levantarse (los clips stub terminan solos)
-    vi.advanceTimersByTime(10000);
+    frames(10000); // muerte + pausa tendido + levantarse
 
     expect(stubs.game.battleActive).toBe(false);
     expect(stubs.game.freeBattleActive).toBe(false);
@@ -109,19 +153,35 @@ describe('ciclo de vida del Modo Batalla Libre (headless)', () => {
     expect(stubs.game.scene.remove).toHaveBeenCalled(); // círculo retirado
   });
 
-  it('REGRESIÓN derrota: al caer el jugador TODO queda liberado (banner listo)', () => {
+  it('REGRESIÓN derrota: quedarse quieto = 3 golpes y TODO queda liberado', () => {
     system.start(MINION, stubs.npc);
-    // El jugador se queda quieto pegado al jefe: 3 golpes = playerDown
-    for (let i = 0; i < 3; i++) {
-      bossFullSwing();
-    }
-    // Mensaje final + cierre diferido
-    vi.advanceTimersByTime(10000);
-
-    expect(stubs.game.battleActive).toBe(false);
+    // El jugador no se mueve ni ataca: el jefe lo caza y lo tumba solo
+    const ended = framesUntil(() => stubs.game.battleActive === false);
+    expect(ended).toBe(true);
     expect(stubs.game.freeBattleActive).toBe(false);
     expect(system.state).toBeNull();
     expect(stubs.ui.close).toHaveBeenCalled();
+  });
+
+  it('al terminar, el jefe vuelve a su puesto de guardia original', () => {
+    stubs.player.player.position.z = 8;
+    system.start(MINION, stubs.npc); // puesto: (0, 0)
+    frames(1500); // la persecución ya lo movió
+    expect(stubs.npc.model.position.z).not.toBe(0);
+    framesUntil(() => stubs.game.battleActive === false);
+    expect(stubs.npc.model.position.x).toBe(0);
+    expect(stubs.npc.model.position.z).toBe(0);
+  });
+
+  it('esquivar deja al jefe abierto y la apertura caduca sin romper el ciclo', () => {
+    system.start(MINION, stubs.npc);
+    framesUntil(() => system.state?.bossPhase === 'telegraph', 15000);
+    stubs.player.player.position.z = 50; // sal del círculo antes del golpe
+    framesUntil(() => system.state?.bossPhase === 'opening', 2000);
+    expect(system.state.bossPhase).toBe('opening');
+    framesUntil(() => system.state?.bossPhase === 'recover', 2000);
+    expect(system.state.bossPhase).toBe('recover');
+    expect(stubs.game.battleActive).toBe(true); // el duelo sigue vivo
   });
 
   it('tras terminar, se puede empezar OTRA batalla libre con normalidad', () => {
@@ -130,20 +190,10 @@ describe('ciclo de vida del Modo Batalla Libre (headless)', () => {
       system.handleAttack();
       vi.advanceTimersByTime(ATTACK_COOLDOWN_MS + 50);
     }
-    vi.advanceTimersByTime(10000);
+    frames(10000);
 
     system.start(MINION, stubs.npc);
     expect(stubs.game.battleActive).toBe(true);
     expect(system.state.phase).toBe('combat');
-  });
-
-  it('esquivar deja al jefe abierto y la apertura caduca sola sin romper el ciclo', () => {
-    system.start(MINION, stubs.npc);
-    stubs.player.player.position.z = 50; // lejos del círculo
-    bossFullSwing();
-    expect(system.state.bossPhase).toBe('opening');
-    vi.advanceTimersByTime(OPENING_MS + 10);
-    expect(system.state.bossPhase).toBe('recover');
-    expect(stubs.game.battleActive).toBe(true); // el duelo sigue vivo
   });
 });
