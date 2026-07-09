@@ -80,7 +80,7 @@ npm test             # correr tests una vez (npm run test:watch = modo watch)
   animaciones combate · `42452fa` battle UI/HUD · `286dde8` BattleSystem.
 
 **✅ Remate de Fase 3 — los 4 ajustes pedidos por Charly (sesión 9-jul-2026),
-todos HECHOS. Fase 3 CERRADA con 198 tests verdes:**
+todos HECHOS. Fase 3 CERRADA con 203 tests verdes:**
 
 1. ✅ Barajar opciones de respuesta por batalla (`7ab2f05`):
    `Logic/shuffle.js` (Fisher-Yates puro, TDD 8 tests), cableado en
@@ -138,11 +138,38 @@ todos HECHOS. Fase 3 CERRADA con 198 tests verdes:**
      **3.5**, ahora MAYOR que `DANGER_RADIUS` (2.5), para habilitar
      hit-and-run — golpear desde el borde y retroceder; el riesgo lo
      repone la persecución activa + el telegraph más corto.
+   - **v3 — AGRO MÚLTIPLE (sesión 3, mini-plan aprobado por Charly;
+     `d9ec2ec` reducer · `3d19952` orquestador · `c8a44ef` UI)**: varios
+     jefes pueden cazarte a la vez, sin tope — el caos es la mecánica.
+     - Reducer partido en **SESIÓN** (aguante del jugador + cooldown del
+       único brazo: `createFreeSession`/`sessionTakeHit`/`registerAttack`,
+       no-op por identidad) y **DUELOS** independientes por jefe
+       (`createDuel` + ciclo `duelStartTelegraph`/`duelResolveTelegraph`/
+       `duelCloseOpening`/`duelReceiveAttack`, KO individual en
+       `bossPhase 'down'`).
+     - **Agro automático** por proximidad (`AGGRO_RANGE = 3.5`, sin F
+       extra) mientras la sesión está activa; **leash individual**
+       (`LEASH_RANGE = 9.0`): alejarte de ESE jefe lo libera (vuelve a
+       su puesto, HP descartado — autocontenido). KO arcade de uno
+       (Death → Awaken → puesto) no interrumpe a los demás; la sesión
+       acaba al vaciarse (cleared) o al caer tú (los 3 golpes pueden
+       venir de cualquier combinación).
+     - **Prioridad de objetivo (regla de Charly)**: `pickAttackTarget`
+       — un duelo en 'opening' dentro de `ATTACK_RANGE` gana SIEMPRE
+       sobre la distancia (entre varios abiertos, el más cercano de
+       ellos); sin aperturas, el más cercano en rango.
+     - Orquestador con `Map` de duelos (círculo, timers y persecución
+       por jefe); UI de **lista apilada** (fila por jefe: nombre +
+       corazones, roja telegrafiando / verde abierto). Playtest
+       headless con 3 jefes stub en `freeBattleLifecycle.test.js`
+       (agro, persecución múltiple, KO parcial, leash, prioridad
+       opening, playerDown/cleared, re-inicio).
+     - Rendimiento (dato honesto): el "sin tope" real son los 10 jefes
+       del juego; su coste por frame (chaseStep + círculo + mixers que
+       ya corrían) es trivial — sin límite técnico práctico.
    - **PENDIENTE (iteración futura)**: un solo patrón de ataque
      (círculo centrado en el jefe). Conos, embestidas y patrones
      múltiples quedan documentados como siguiente paso del modo.
-     También pendiente de luz verde: **agro múltiple** (varios jefes
-     persiguiendo a la vez) — mini-plan presentado a Charly.
    - `Battle/FreeBattleSystem.class.js` + `UI/FreeBattleUI.class.js`:
      orquestador paralelo a BattleSystem; timers y círculo
      (CircleGeometry roja 0.35, verde en apertura) aquí, semántica en
