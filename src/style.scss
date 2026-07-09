@@ -450,6 +450,111 @@ canvas#three {
   }
 }
 
+// Modo Batalla Libre (QTE arcade)
+#free-battle-ui {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(560px, calc(100% - 40px));
+  padding: 20px 26px;
+  text-align: center;
+  background: rgba(12, 8, 22, 0.94);
+  border: 2px solid rgba(255, 179, 107, 0.5);
+  border-radius: 16px;
+  backdrop-filter: blur(10px);
+  box-shadow: 0 12px 50px rgba(0, 0, 0, 0.6);
+  z-index: 220;
+  transition: all 0.25s ease;
+
+  &.hidden {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateX(-50%) translateY(20px);
+  }
+}
+
+#fb-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 15px;
+
+  #fb-boss-name {
+    font-weight: 700;
+    color: #ffb36b;
+    margin-right: 8px;
+  }
+}
+
+#fb-qte {
+  padding: 18px 0 6px;
+  transition: all 0.12s ease;
+
+  #fb-qte-text {
+    min-height: 24px;
+    font-size: 18px;
+    font-weight: 700;
+    color: rgba(255, 255, 255, 0.85);
+    margin-bottom: 12px;
+  }
+
+  #fb-qte-key {
+    display: inline-block;
+    padding: 12px 34px;
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: 3px;
+    color: rgba(255, 255, 255, 0.35);
+    border: 3px solid rgba(255, 255, 255, 0.2);
+    border-radius: 12px;
+    transition: all 0.12s ease;
+  }
+
+  // Prepárate: la tecla espera apagada (pulsar ya = fallo por ansioso)
+  &.qte-telegraph #fb-qte-text {
+    color: #ffd76b;
+  }
+
+  // ¡AHORA!: la tecla se enciende — hay QTE_WINDOW_MS para pulsar
+  &.qte-window {
+    #fb-qte-text {
+      color: #7dff9a;
+    }
+    #fb-qte-key {
+      color: #0c0816;
+      background: #7dff9a;
+      border-color: #7dff9a;
+      transform: scale(1.12);
+      box-shadow: 0 0 30px rgba(125, 255, 154, 0.6);
+    }
+  }
+
+  &.qte-hit #fb-qte-text {
+    color: #7dff9a;
+  }
+
+  &.qte-fail #fb-qte-text {
+    color: #ff8080;
+  }
+}
+
+#fb-outcome {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 15px;
+  line-height: 1.5;
+
+  &.hidden {
+    display: none;
+  }
+}
+
 // HUD de vidas persistente
 #hud-lives {
   position: fixed;

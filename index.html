@@ -18,7 +18,7 @@
     <div id="encounter-banner" class="hidden">
       <h2 id="encounter-title"></h2>
       <p id="encounter-concept"></p>
-      <p class="encounter-hint">Pulsa <strong>E</strong> para desafiar — o aléjate para seguir explorando</p>
+      <p class="encounter-hint"><strong>[E]</strong> Aprender · <strong>[F]</strong> Batalla libre — o aléjate para seguir explorando</p>
     </div>
     <div id="battle-ui" class="hidden">
       <div id="battle-header">
@@ -38,6 +38,23 @@
         <p id="battle-feedback-explanation"></p>
         <button id="battle-continue">Continuar ⟶</button>
       </div>
+    </div>
+    <div id="free-battle-ui" class="hidden">
+      <div id="fb-header">
+        <div class="battle-side">
+          <span id="fb-boss-name"></span>
+          <span id="fb-boss-hp" class="battle-hearts"></span>
+        </div>
+        <div class="battle-side">
+          <span>Aguante</span>
+          <span id="fb-player-hp" class="battle-hearts"></span>
+        </div>
+      </div>
+      <div id="fb-qte" class="qte-idle">
+        <p id="fb-qte-text"></p>
+        <div id="fb-qte-key">ESPACIO</div>
+      </div>
+      <p id="fb-outcome" class="hidden"></p>
     </div>
     <div id="hud-lives"></div>
     <div id="hud-hint">M · resumen de aprendizaje</div>

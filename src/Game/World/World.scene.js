@@ -9,6 +9,7 @@ import EncounterBannerUI from '../UI/EncounterBannerUI.class';
 import Hud from '../UI/Hud.class';
 import SummaryUI from '../UI/SummaryUI.class';
 import BattleSystem from '../Battle/BattleSystem.class';
+import FreeBattleSystem from '../Battle/FreeBattleSystem.class';
 import { computeBossPositions, SCALE_BY_LEVEL } from '../Logic/bossPlacement.js';
 import {
   findNearestBossInRange,
@@ -75,7 +76,10 @@ export default class World {
       hud: this.hud,
       summary: this.summary,
     });
+    // Modo Batalla Libre: duelo arcade aislado del progreso (tecla F)
+    this.freeBattleSystem = new FreeBattleSystem({ world: this });
     this._prevE = false;
+    this._prevF = false;
     this._prevM = false;
 
     // Trigger de encuentro por proximidad (distancias normalizadas por la
@@ -116,18 +120,23 @@ export default class World {
       this.game.events.trigger('encounterEnd');
     }
 
-    // Tecla E (flanco de subida) con un aviso activo → arranca la batalla
+    // Con un aviso activo (flanco de subida): E = batalla de preguntas,
+    // F = batalla libre arcade (mismo jefe, sin tocar el progreso)
     const eDown = Boolean(this.game.keyboard.keys.e);
-    if (eDown && !this._prevE && this.encounterSensor.currentBossId) {
+    const fDown = Boolean(this.game.keyboard.keys.f);
+    const challenge = (eEdge, fEdge) => {
+      if (!this.encounterSensor.currentBossId) return;
       const bossId = this.encounterSensor.currentBossId;
       const boss = BOSSES.find((b) => b.id === bossId);
       const npc = this.bossNpcById[bossId];
-      if (boss && npc) {
-        this.encounterBanner.hide();
-        this.battleSystem.start(boss, npc);
-      }
-    }
+      if (!boss || !npc) return;
+      this.encounterBanner.hide();
+      if (eEdge) this.battleSystem.start(boss, npc);
+      else if (fEdge) this.freeBattleSystem.start(boss, npc);
+    };
+    challenge(eDown && !this._prevE, fDown && !this._prevF);
     this._prevE = eDown;
+    this._prevF = fDown;
   }
 
   update() {
