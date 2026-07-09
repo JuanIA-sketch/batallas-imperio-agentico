@@ -220,8 +220,8 @@ describe('geometría pura — resolución por posición', () => {
 });
 
 describe('constantes de combate — decisiones conscientes y ajustables', () => {
-  it('telegraph de 1000ms: hay que DESPLAZARSE, no solo pulsar (más que los 750 del QTE viejo)', () => {
-    expect(TELEGRAPH_DELAY_MS).toBe(1000);
+  it('telegraph de 650ms: dejarse atrapar TIENE consecuencia (playtest: 1000 daba escape gratis andando)', () => {
+    expect(TELEGRAPH_DELAY_MS).toBe(650);
   });
 
   it('círculo de peligro de 2.5 unidades y rango de ataque igual: pegar exige exponerse', () => {

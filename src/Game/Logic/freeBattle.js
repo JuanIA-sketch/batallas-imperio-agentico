@@ -31,8 +31,9 @@ export const DANGER_RADIUS = 2.5;
 export const ATTACK_RANGE = 2.5;
 
 export const ATTACK_COOLDOWN_MS = 450; // anti-spam del ataque libre
-// 1000ms > los 750 del QTE v1 a propósito: ahora hay que DESPLAZARSE
-export const TELEGRAPH_DELAY_MS = 1000;
+// Playtest: con 1000ms se escapaba andando sin castigo posible; 650
+// obliga a reaccionar de verdad cuando el jefe te atrapa.
+export const TELEGRAPH_DELAY_MS = 650;
 export const OPENING_MS = 600; // ventana de castigo tras esquivar
 export const OPENING_DAMAGE = 2; // daño del golpe de castigo (normal: 1)
 
