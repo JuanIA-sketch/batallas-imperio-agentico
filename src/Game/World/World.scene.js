@@ -154,6 +154,7 @@ export default class World {
       boss.update();
     }
     this.updateEncounters();
+    this.freeBattleSystem.update(); // el jefe arcade encara al jugador móvil
 
     // Tecla M (flanco de subida): resumen de aprendizaje, fuera de batalla
     const mDown = Boolean(this.game.keyboard.keys.m);

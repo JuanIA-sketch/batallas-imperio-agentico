@@ -514,13 +514,18 @@ canvas#three {
     transition: all 0.12s ease;
   }
 
-  // Prepárate: la tecla espera apagada (pulsar ya = fallo por ansioso)
-  &.qte-telegraph #fb-qte-text {
-    color: #ffd76b;
+  // Zona de peligro encendida: sal del círculo rojo
+  &.qte-telegraph {
+    #fb-qte-text {
+      color: #ff5252;
+    }
+    #fb-qte-key {
+      border-color: rgba(255, 82, 82, 0.6);
+    }
   }
 
-  // ¡AHORA!: la tecla se enciende — hay QTE_WINDOW_MS para pulsar
-  &.qte-window {
+  // Apertura tras esquivar: ventana de castigo (daño x2)
+  &.qte-opening {
     #fb-qte-text {
       color: #7dff9a;
     }

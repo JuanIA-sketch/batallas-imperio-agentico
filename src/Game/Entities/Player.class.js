@@ -98,7 +98,11 @@ export default class Player {
       fallbackName,
       fromAction: this.animation.activeAction,
       onFinish: () => {
-        if (returnToIdle) this.resetToIdle();
+        // Si el movimiento ya canceló el one-shot (batalla libre), el clip
+        // que termina en segundo plano no debe pisar el walk/run activo.
+        if (returnToIdle && this.animation.current === 'oneShot') {
+          this.resetToIdle();
+        }
         onFinish?.();
       },
     });
@@ -136,8 +140,9 @@ export default class Player {
   update() {
     const delta = this.time.delta;
 
-    // En batalla el movimiento se congela pero las animaciones siguen vivas
-    if (this.game.battleActive) {
+    // La batalla educativa congela el movimiento; la batalla LIBRE no
+    // (esquivar exige moverse). Las animaciones siguen vivas siempre.
+    if (this.game.battleActive && !this.game.freeBattleActive) {
       this.animation.mixer.update(delta);
       return;
     }
@@ -146,6 +151,13 @@ export default class Player {
     const cameraYaw = this.game.camera.controls.getAzimuthalAngle();
     const dir = computeMoveVector(keys, cameraYaw);
     const state = resolveMovementState(dir, isSprinting(keys));
+
+    // Un one-shot de combate (ataque/hit) termina solo si estás quieto;
+    // empezar a moverse lo cancela — la esquiva manda sobre la pose.
+    if (this.animation.current === 'oneShot' && state === 'idle') {
+      this.animation.mixer.update(delta);
+      return;
+    }
 
     if (state !== 'idle') {
       const next = integratePosition(

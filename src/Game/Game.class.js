@@ -41,6 +41,9 @@ export default class Game {
     // true mientras hay batalla: congela movimiento del jugador y detección
     // de encuentros, pero NO el render loop (las animaciones siguen vivas).
     this.battleActive = false;
+    // Batalla libre: congela encuentros igual que battleActive, pero el
+    // Player NO congela el movimiento (hay que esquivar el círculo rojo).
+    this.freeBattleActive = false;
 
     this.isDebugEnabled = debugMode;
     if (this.isDebugEnabled) {

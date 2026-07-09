@@ -21,7 +21,7 @@ export default class FreeBattleUI {
     this.bossName.textContent = `🥊 ${bossData.nombre}`;
     this.updateCounters(initialState);
     this.outcome.classList.add('hidden');
-    this.setQte('idle', 'El jefe acepta el duelo…');
+    this.setHint('idle', 'El jefe acepta el duelo…');
     this.panel.classList.remove('hidden');
   }
 
@@ -29,30 +29,38 @@ export default class FreeBattleUI {
     this.panel.classList.add('hidden');
   }
 
-  showTelegraph(state) {
-    this.updateCounters(state);
-    this.setQte('telegraph', '👀 Prepárate…');
+  /** El jefe se recupera: recordatorio de los controles. */
+  showRecover() {
+    this.setHint('idle', '🥊 Muévete (WASD) y pega con ESPACIO cuerpo a cuerpo');
   }
 
-  showWindow() {
-    this.setQte('window', '⚡ ¡AHORA!');
+  /** Zona de peligro encendida: hay que salir del círculo. */
+  showTelegraph() {
+    this.setHint('telegraph', '⚠️ ¡Sal del círculo rojo!');
   }
 
-  /** Desenlace de la ronda: golpeaste, o fallaste por ansioso/lento. */
-  showResult(state) {
+  /** Esquiva lograda: ventana de castigo abierta. */
+  showOpening() {
+    this.setHint('opening', '✨ ¡Apertura! Castígalo con ESPACIO (daño x2)');
+  }
+
+  /** Desenlace de un golpe (tuyo o del jefe), según lastEvent. */
+  showEvent(state) {
     this.updateCounters(state);
-    const messages = {
-      hit: ['hit', '💥 ¡Golpe conectado!'],
-      early: ['fail', '😬 Demasiado pronto: el jefe castiga tu ansia.'],
-      late: ['fail', '🐌 Demasiado tarde: el jefe conecta el suyo.'],
-    };
-    const [tone, text] = messages[state.lastRound.result];
-    this.setQte(tone, text);
+    const event = state.lastEvent;
+    if (event.type === 'playerHit') {
+      this.setHint(
+        'hit',
+        event.damage > 1 ? '💥 ¡CASTIGO x2!' : '💥 ¡Golpe conectado!',
+      );
+    } else if (event.type === 'bossHit') {
+      this.setHint('fail', '🛡️ Te alcanzó — la próxima, sal de la zona roja');
+    }
   }
 
   /** Fin del duelo: nadie muere de verdad y el progreso no se toca. */
   showOutcome(state) {
-    this.setQte('idle', '');
+    this.setHint('idle', '');
     this.outcome.textContent =
       state.phase === 'bossDown'
         ? '🏆 ¡Duelo ganado! El jefe se recompone… derrótalo aprendiendo [E] para que cuente.'
@@ -60,7 +68,7 @@ export default class FreeBattleUI {
     this.outcome.classList.remove('hidden');
   }
 
-  setQte(stateName, text) {
+  setHint(stateName, text) {
     this.qte.className = `qte-${stateName}`;
     this.qteText.textContent = text;
   }
