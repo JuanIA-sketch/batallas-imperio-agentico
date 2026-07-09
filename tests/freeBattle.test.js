@@ -2,56 +2,64 @@ import { describe, it, expect } from 'vitest';
 import {
   createFreeBattle,
   beginFreeBattle,
-  openQteWindow,
-  pressQte,
-  timeoutQte,
-  advanceFreeBattle,
+  startTelegraph,
+  resolveTelegraph,
+  closeOpening,
+  playerAttack,
+  distanceXZ,
+  isInsideZone,
+  bossRecoveryDelay,
   ARCADE_HP_BY_LEVEL,
   PLAYER_ARCADE_HP,
-  QTE_WINDOW_MS,
-  QTE_TELEGRAPH_MIN_MS,
-  QTE_TELEGRAPH_MAX_MS,
-  qteTelegraphDelay,
+  DANGER_RADIUS,
+  ATTACK_RANGE,
+  ATTACK_COOLDOWN_MS,
+  TELEGRAPH_DELAY_MS,
+  OPENING_MS,
+  OPENING_DAMAGE,
+  BOSS_RECOVERY_MIN_MS,
+  BOSS_RECOVERY_MAX_MS,
 } from '../src/Game/Logic/freeBattle.js';
 
 /**
- * Modo Batalla Libre (arcade, sin preguntas): QTE por rondas.
- * telegraph (aviso, duración aleatoria) → window (pulsar a tiempo) →
- * resolving → (siguiente telegraph | bossDown | playerDown).
+ * Modo Batalla Libre v2 — combate de movimiento + esquiva + contraataque
+ * (reemplaza al QTE de tecla/ventana, decisión de Charly):
+ * - Ataque libre con cooldown corto, disponible estando en rango.
+ * - El jefe telegrafía una zona de peligro (círculo en el suelo); al
+ *   vencerse el delay se resuelve POR POSICIÓN: dentro = golpe, fuera =
+ *   esquiva.
+ * - Esquivar abre al jefe (~600ms): el siguiente ataque castiga con daño x2.
+ * - Un solo patrón de ataque (círculo centrado en el jefe); conos,
+ *   embestidas y patrones múltiples quedan para una iteración futura.
  *
- * Reglas confirmadas con Charly:
- * - HP del jefe escala por nivel (decisión consciente, tabla propia).
- * - El jugador aguanta 3 golpes ARCADE — jamás toca las vidas globales.
- * - Pulsar antes de la ventana (early) o dejarla pasar (late) = te golpean.
- * - Nada de este módulo importa gameProgress/battleMachine/sessionState
- *   (lo vigila el test de arquitectura aparte).
+ * Reducer puro: recibe posición/tiempo como datos, jamás lee el reloj ni
+ * la escena. El aislamiento del progreso lo vigila freeModeIsolation.
  */
 
 const MINION = { id: 'umbral', nombre: 'El Guardián del Umbral', nivel: 0 };
 const MAGE = { id: 'oraculo', nombre: 'El Oráculo', nivel: 1 };
 const WARRIOR = { id: 'orquestador', nombre: 'El Orquestador', nivel: 2 };
 
-// Atajo: batalla arcade ya en la primera ventana abierta
-const inWindow = (boss = MINION) =>
-  openQteWindow(beginFreeBattle(createFreeBattle(boss)));
+// Atajo: combate ya iniciado (jefe recuperándose, jugador libre)
+const inCombat = (boss = MINION) => beginFreeBattle(createFreeBattle(boss));
+// Atajo: zona de peligro ya encendida
+const telegraphing = (boss = MINION) => startTelegraph(inCombat(boss));
+// Atajo: ataque válido (en rango, sin cooldown pendiente)
+const attack = (s, nowMs = 100000) =>
+  playerAttack(s, { nowMs, distance: ATTACK_RANGE });
 
-// Atajo: resolver una ronda completa (acierto o fallo por lento) y avanzar
-const hitRound = (s) => advanceFreeBattle(pressQte(openQteWindow(s)));
-const missRound = (s) => advanceFreeBattle(timeoutQte(openQteWindow(s)));
-
-describe('createFreeBattle — HP arcade escala por nivel', () => {
-  it('arranca en intro con el HP del nivel del jefe y 3 golpes del jugador', () => {
+describe('createFreeBattle — HP arcade escala por nivel (sin cambios)', () => {
+  it('arranca en intro con el HP del nivel del jefe y 3 de aguante', () => {
     const s = createFreeBattle(WARRIOR);
     expect(s.phase).toBe('intro');
     expect(s.bossId).toBe('orquestador');
     expect(s.bossHp).toBe(7);
     expect(s.bossMaxHp).toBe(7);
     expect(s.playerHp).toBe(3);
-    expect(s.round).toBe(0);
-    expect(s.lastRound).toBeNull();
+    expect(s.lastEvent).toBeNull();
   });
 
-  it('la tabla de HP por nivel es una decisión consciente: 3 / 5 / 7', () => {
+  it('la tabla de HP por nivel sigue siendo 3 / 5 / 7', () => {
     expect(ARCADE_HP_BY_LEVEL).toEqual({ 0: 3, 1: 5, 2: 7 });
     expect(createFreeBattle(MINION).bossHp).toBe(3);
     expect(createFreeBattle(MAGE).bossHp).toBe(5);
@@ -63,157 +71,202 @@ describe('createFreeBattle — HP arcade escala por nivel', () => {
   });
 });
 
-describe('beginFreeBattle / openQteWindow — arranque de ronda', () => {
-  it('intro → telegraph y arranca la ronda 1', () => {
-    const s = beginFreeBattle(createFreeBattle(MINION));
-    expect(s.phase).toBe('telegraph');
-    expect(s.round).toBe(1);
+describe('beginFreeBattle / startTelegraph — ciclo del jefe', () => {
+  it('intro → combat con el jefe recuperándose', () => {
+    const s = inCombat();
+    expect(s.phase).toBe('combat');
+    expect(s.bossPhase).toBe('recover');
   });
 
-  it('telegraph → window (la ventana de pulsación se abre)', () => {
-    const s = openQteWindow(beginFreeBattle(createFreeBattle(MINION)));
-    expect(s.phase).toBe('window');
+  it('recover → telegraph (la zona de peligro se enciende)', () => {
+    const s = telegraphing();
+    expect(s.bossPhase).toBe('telegraph');
   });
 
   it('fuera de su fase no hacen nada', () => {
     const intro = createFreeBattle(MINION);
-    expect(openQteWindow(intro)).toEqual(intro);
-    const win = inWindow();
-    expect(beginFreeBattle(win)).toEqual(win);
+    expect(startTelegraph(intro)).toEqual(intro);
+    const tele = telegraphing();
+    expect(beginFreeBattle(tele)).toEqual(tele);
+    expect(startTelegraph(tele)).toEqual(tele); // ya telegrafiando
   });
 });
 
-describe('pressQte — pulsar la tecla', () => {
-  it('dentro de la ventana: golpeas al jefe (−1 HP)', () => {
-    const s = pressQte(inWindow());
-    expect(s.phase).toBe('resolving');
-    expect(s.bossHp).toBe(2);
+describe('resolveTelegraph — el golpe se resuelve POR POSICIÓN', () => {
+  it('dentro del círculo: el jefe conecta (−1 aguante) y vuelve a recover', () => {
+    const s = resolveTelegraph(telegraphing(), true);
+    expect(s.phase).toBe('combat');
+    expect(s.bossPhase).toBe('recover');
+    expect(s.playerHp).toBe(2);
+    expect(s.lastEvent).toEqual({ type: 'bossHit' });
+  });
+
+  it('fuera del círculo: esquiva y el jefe queda ABIERTO', () => {
+    const s = resolveTelegraph(telegraphing(), false);
     expect(s.playerHp).toBe(3);
-    expect(s.lastRound).toEqual({ result: 'hit' });
+    expect(s.bossPhase).toBe('opening');
+    expect(s.lastEvent).toEqual({ type: 'dodge' });
   });
 
-  it('durante el telegraph (ansioso): te golpean a ti', () => {
-    const s = pressQte(beginFreeBattle(createFreeBattle(MINION)));
-    expect(s.phase).toBe('resolving');
-    expect(s.bossHp).toBe(3);
-    expect(s.playerHp).toBe(2);
-    expect(s.lastRound).toEqual({ result: 'early' });
-  });
-
-  it('fuera de telegraph/window no hace nada', () => {
-    const intro = createFreeBattle(MINION);
-    expect(pressQte(intro)).toEqual(intro);
-    const resolving = pressQte(inWindow());
-    expect(pressQte(resolving)).toEqual(resolving);
-  });
-
-  it('no muta el estado original (función pura)', () => {
-    const s = inWindow();
-    pressQte(s);
-    expect(s.phase).toBe('window');
-    expect(s.bossHp).toBe(3);
-  });
-});
-
-describe('timeoutQte — la ventana se cierra sin pulsar', () => {
-  it('en window: te golpean por lento', () => {
-    const s = timeoutQte(inWindow());
-    expect(s.phase).toBe('resolving');
-    expect(s.playerHp).toBe(2);
-    expect(s.bossHp).toBe(3);
-    expect(s.lastRound).toEqual({ result: 'late' });
-  });
-
-  it('fuera de window no hace nada (p. ej. ya se resolvió por pulsación)', () => {
-    const resolved = pressQte(inWindow());
-    expect(timeoutQte(resolved)).toEqual(resolved);
-    const telegraph = beginFreeBattle(createFreeBattle(MINION));
-    expect(timeoutQte(telegraph)).toEqual(telegraph);
-  });
-});
-
-describe('advanceFreeBattle — cierre de ronda y fases terminales', () => {
-  it('con HP en ambos lados: nueva ronda en telegraph y limpia lastRound', () => {
-    const s = advanceFreeBattle(pressQte(inWindow()));
-    expect(s.phase).toBe('telegraph');
-    expect(s.round).toBe(2);
-    expect(s.lastRound).toBeNull();
-  });
-
-  it('BOSS DOWN: agotar el HP del jefe termina la batalla', () => {
-    let s = beginFreeBattle(createFreeBattle(MINION)); // 3 HP
-    s = hitRound(s);
-    s = hitRound(s);
-    s = advanceFreeBattle(pressQte(openQteWindow(s)));
-    expect(s.phase).toBe('bossDown');
-    expect(s.bossHp).toBe(0);
-  });
-
-  it('PLAYER DOWN: el tercer golpe recibido te tumba', () => {
-    let s = beginFreeBattle(createFreeBattle(WARRIOR));
-    s = missRound(s);
-    s = missRound(s);
-    s = advanceFreeBattle(timeoutQte(openQteWindow(s)));
+  it('PLAYER DOWN: el tercer golpe recibido termina el duelo', () => {
+    let s = telegraphing(WARRIOR);
+    s = startTelegraph(resolveTelegraph(s, true));
+    s = startTelegraph(resolveTelegraph(s, true));
+    s = resolveTelegraph(s, true);
     expect(s.phase).toBe('playerDown');
     expect(s.playerHp).toBe(0);
   });
 
-  it('conserva lastRound en las fases terminales (la UI muestra el desenlace)', () => {
-    let s = beginFreeBattle(createFreeBattle(MINION));
-    s = hitRound(s);
-    s = hitRound(s);
-    s = advanceFreeBattle(pressQte(openQteWindow(s)));
+  it('fuera de telegraph no hace nada', () => {
+    const s = inCombat();
+    expect(resolveTelegraph(s, true)).toEqual(s);
+  });
+
+  it('no muta el estado original (función pura)', () => {
+    const s = telegraphing();
+    resolveTelegraph(s, true);
+    expect(s.playerHp).toBe(3);
+    expect(s.bossPhase).toBe('telegraph');
+  });
+});
+
+describe('closeOpening — la apertura caduca sola', () => {
+  it('opening → recover si el jugador no la aprovechó', () => {
+    const s = closeOpening(resolveTelegraph(telegraphing(), false));
+    expect(s.bossPhase).toBe('recover');
+  });
+
+  it('fuera de opening no hace nada', () => {
+    const s = telegraphing();
+    expect(closeOpening(s)).toEqual(s);
+  });
+});
+
+describe('playerAttack — ataque libre con cooldown y rango', () => {
+  it('golpe normal: jefe −1 HP y registra el momento del ataque', () => {
+    const s = attack(inCombat(), 5000);
+    expect(s.bossHp).toBe(2);
+    expect(s.lastEvent).toEqual({ type: 'playerHit', damage: 1 });
+    expect(s.lastAttackAt).toBe(5000);
+  });
+
+  it('cooldown: un segundo ataque antes de ATTACK_COOLDOWN_MS es no-op', () => {
+    const first = attack(inCombat(), 5000);
+    const spam = playerAttack(first, {
+      nowMs: 5000 + ATTACK_COOLDOWN_MS - 1,
+      distance: 0,
+    });
+    expect(spam).toEqual(first);
+    const second = playerAttack(first, {
+      nowMs: 5000 + ATTACK_COOLDOWN_MS,
+      distance: 0,
+    });
+    expect(second.bossHp).toBe(1);
+  });
+
+  it('fuera de rango es no-op (hay que acercarse al jefe)', () => {
+    const s = inCombat();
+    expect(
+      playerAttack(s, { nowMs: 5000, distance: ATTACK_RANGE + 0.01 }),
+    ).toEqual(s);
+  });
+
+  it('atacar durante el telegraph está permitido: el riesgo es quedarse dentro', () => {
+    const s = attack(telegraphing(), 5000);
+    expect(s.bossHp).toBe(2);
+    expect(s.bossPhase).toBe('telegraph'); // la amenaza sigue en pie
+  });
+
+  it('CASTIGO: atacar durante la apertura hace daño x2 y la consume', () => {
+    const open = resolveTelegraph(telegraphing(WARRIOR), false);
+    const s = attack(open, 5000);
+    expect(s.bossHp).toBe(7 - OPENING_DAMAGE);
+    expect(s.lastEvent).toEqual({ type: 'playerHit', damage: OPENING_DAMAGE });
+    expect(s.bossPhase).toBe('recover'); // apertura consumida
+  });
+
+  it('BOSS DOWN: agotar el HP del jefe termina el duelo (sin HP negativo)', () => {
+    let s = inCombat(MINION); // 3 HP
+    s = attack(s, 1000);
+    s = attack(s, 2000);
+    const open = resolveTelegraph(startTelegraph(s), false);
+    s = attack(open, 3000); // castigo x2 sobre 1 HP restante
     expect(s.phase).toBe('bossDown');
-    expect(s.lastRound).toEqual({ result: 'hit' });
+    expect(s.bossHp).toBe(0);
   });
 
-  it('fuera de resolving no hace nada', () => {
-    const s = inWindow();
-    expect(advanceFreeBattle(s)).toEqual(s);
+  it('fuera de combate (intro/terminales) es no-op', () => {
+    const intro = createFreeBattle(MINION);
+    expect(attack(intro)).toEqual(intro);
+    let down = inCombat(MINION);
+    down = attack(down, 1000);
+    down = attack(down, 2000);
+    down = attack(down, 3000);
+    expect(down.phase).toBe('bossDown');
+    expect(attack(down, 4000)).toEqual(down);
   });
 });
 
-describe('invariantes del modo arcade', () => {
-  it('cualquier secuencia de rondas termina en bossDown o playerDown', () => {
-    // 2^7 patrones de acierto/fallo bastan: el peor caso (Warrior, 7 HP)
-    // termina en ≤ 9 rondas y el jugador cae al 3er fallo.
-    for (let mask = 0; mask < 128; mask++) {
-      let s = beginFreeBattle(createFreeBattle(WARRIOR));
-      for (let round = 0; round < 16 && s.phase === 'telegraph'; round++) {
-        s = mask & (1 << round % 7) ? hitRound(s) : missRound(s);
+describe('geometría pura — resolución por posición', () => {
+  it('distanceXZ mide en el plano del suelo', () => {
+    expect(distanceXZ({ x: 0, z: 0 }, { x: 3, z: 4 })).toBe(5);
+  });
+
+  it('isInsideZone: dentro en el borde exacto, fuera pasado el radio', () => {
+    const center = { x: 10, z: -5 };
+    expect(isInsideZone({ x: 10, z: -5 + DANGER_RADIUS }, center, DANGER_RADIUS)).toBe(true);
+    expect(isInsideZone({ x: 10, z: -5 + DANGER_RADIUS + 0.01 }, center, DANGER_RADIUS)).toBe(false);
+  });
+});
+
+describe('constantes de combate — decisiones conscientes y ajustables', () => {
+  it('telegraph de 1000ms: hay que DESPLAZARSE, no solo pulsar (más que los 750 del QTE viejo)', () => {
+    expect(TELEGRAPH_DELAY_MS).toBe(1000);
+  });
+
+  it('círculo de peligro de 2.5 unidades y rango de ataque igual: pegar exige exponerse', () => {
+    expect(DANGER_RADIUS).toBe(2.5);
+    expect(ATTACK_RANGE).toBe(2.5);
+  });
+
+  it('cooldown de ataque ~450ms y apertura de 600ms con daño x2', () => {
+    expect(ATTACK_COOLDOWN_MS).toBe(450);
+    expect(OPENING_MS).toBe(600);
+    expect(OPENING_DAMAGE).toBe(2);
+  });
+
+  it('la recuperación del jefe es aleatoria entre 900 y 1800ms según el rng', () => {
+    expect(BOSS_RECOVERY_MIN_MS).toBe(900);
+    expect(BOSS_RECOVERY_MAX_MS).toBe(1800);
+    expect(bossRecoveryDelay(() => 0)).toBe(900);
+    expect(bossRecoveryDelay(() => 1)).toBe(1800);
+    expect(bossRecoveryDelay(() => 0.5)).toBe(1350);
+  });
+});
+
+describe('invariantes del duelo completo', () => {
+  it('esquivar cada telegraph y castigar tumba a cualquier jefe', () => {
+    for (const boss of [MINION, MAGE, WARRIOR]) {
+      let s = inCombat(boss);
+      let now = 0;
+      let guard = 0;
+      while (s.phase === 'combat' && guard++ < 50) {
+        s = resolveTelegraph(startTelegraph(s), false); // esquiva
+        now += 10000; // sin cooldown pendiente
+        s = playerAttack(s, { nowMs: now, distance: 0 }); // castigo x2
       }
-      expect(['bossDown', 'playerDown']).toContain(s.phase);
+      expect(s.phase).toBe('bossDown');
+      expect(s.playerHp).toBe(3); // intacto: esquivó todo
     }
   });
 
-  it('el HP nunca baja de 0 en ninguno de los dos lados', () => {
-    let s = beginFreeBattle(createFreeBattle(MINION));
-    s = missRound(s);
-    s = missRound(s);
-    s = advanceFreeBattle(timeoutQte(openQteWindow(s)));
-    expect(s.playerHp).toBe(0);
-    expect(s.bossHp).toBe(3);
-  });
-});
-
-describe('timing del QTE — constantes y telegraph aleatorio', () => {
-  it('la ventana de pulsación dura 750 ms', () => {
-    expect(QTE_WINDOW_MS).toBe(750);
-  });
-
-  it('el telegraph dura entre 600 y 1600 ms según el rng inyectado', () => {
-    expect(QTE_TELEGRAPH_MIN_MS).toBe(600);
-    expect(QTE_TELEGRAPH_MAX_MS).toBe(1600);
-    expect(qteTelegraphDelay(() => 0)).toBe(600);
-    expect(qteTelegraphDelay(() => 1)).toBe(1600);
-    expect(qteTelegraphDelay(() => 0.5)).toBe(1100);
-  });
-
-  it('con Math.random real siempre queda dentro del rango', () => {
-    for (let i = 0; i < 50; i++) {
-      const d = qteTelegraphDelay(Math.random);
-      expect(d).toBeGreaterThanOrEqual(QTE_TELEGRAPH_MIN_MS);
-      expect(d).toBeLessThanOrEqual(QTE_TELEGRAPH_MAX_MS);
+  it('quedarse quieto dentro del círculo pierde el duelo en 3 golpes', () => {
+    let s = inCombat(WARRIOR);
+    let guard = 0;
+    while (s.phase === 'combat' && guard++ < 10) {
+      s = resolveTelegraph(startTelegraph(s), true);
     }
+    expect(s.phase).toBe('playerDown');
+    expect(s.bossHp).toBe(7); // el jefe ni se despeinó
   });
 });

@@ -1,10 +1,16 @@
 /**
- * Modo Batalla Libre — reducer arcade puro, inmutable, sin Three.js/DOM.
+ * Modo Batalla Libre v2 — reducer arcade puro, inmutable, sin Three.js/DOM.
  *
- * Rondas de QTE: intro → telegraph → window → resolving → (telegraph… |
- * bossDown | playerDown). Pulsar dentro de la ventana golpea al jefe;
- * pulsar durante el telegraph (ansioso) o dejar pasar la ventana (lento)
- * hace que el jefe te golpee a ti.
+ * Combate de movimiento + esquiva + contraataque (reemplaza al QTE v1):
+ * - Ataque libre del jugador con cooldown corto, estando en rango.
+ * - Ciclo del jefe: recover → telegraph (círculo de peligro en el suelo,
+ *   TELEGRAPH_DELAY_MS después se resuelve POR POSICIÓN: dentro = golpe,
+ *   fuera = esquiva) → opening tras esquiva (castigo con daño x2) →
+ *   recover. Un solo patrón de ataque (círculo centrado en el jefe);
+ *   conos/embestidas/patrones múltiples quedan para una iteración futura.
+ *
+ * Pureza: el tiempo (nowMs) y la posición (distance/inDanger) entran como
+ * DATOS; los timers y la escena viven en FreeBattleSystem.
  *
  * AISLAMIENTO (regla del mini-plan, vigilada por tests/freeModeIsolation):
  * este módulo NO importa gameProgress, battleMachine ni sessionState — el
@@ -18,16 +24,37 @@
 export const ARCADE_HP_BY_LEVEL = { 0: 3, 1: 5, 2: 7 };
 export const PLAYER_ARCADE_HP = 3;
 
-export const QTE_WINDOW_MS = 750;
-export const QTE_TELEGRAPH_MIN_MS = 600;
-export const QTE_TELEGRAPH_MAX_MS = 1600;
+// Radio del círculo de peligro y alcance del ataque, en unidades de juego
+// ANTES de escalar por el scaleFactor del jefe (lo hace el orquestador).
+// Iguales a propósito: para pegar hay que estar donde te pueden pegar.
+export const DANGER_RADIUS = 2.5;
+export const ATTACK_RANGE = 2.5;
 
-/** Duración aleatoria del telegraph: que no se pueda pulsar de memoria. */
-export function qteTelegraphDelay(rng) {
+export const ATTACK_COOLDOWN_MS = 450; // anti-spam del ataque libre
+// 1000ms > los 750 del QTE v1 a propósito: ahora hay que DESPLAZARSE
+export const TELEGRAPH_DELAY_MS = 1000;
+export const OPENING_MS = 600; // ventana de castigo tras esquivar
+export const OPENING_DAMAGE = 2; // daño del golpe de castigo (normal: 1)
+
+export const BOSS_RECOVERY_MIN_MS = 900;
+export const BOSS_RECOVERY_MAX_MS = 1800;
+
+/** Espera aleatoria del jefe entre ataques: que no haya ritmo memorizable. */
+export function bossRecoveryDelay(rng) {
   return (
-    QTE_TELEGRAPH_MIN_MS +
-    rng() * (QTE_TELEGRAPH_MAX_MS - QTE_TELEGRAPH_MIN_MS)
+    BOSS_RECOVERY_MIN_MS +
+    rng() * (BOSS_RECOVERY_MAX_MS - BOSS_RECOVERY_MIN_MS)
   );
+}
+
+/** Distancia en el plano del suelo (la Y no juega en este combate). */
+export function distanceXZ(a, b) {
+  return Math.hypot(a.x - b.x, a.z - b.z);
+}
+
+/** ¿La posición cae dentro del círculo de peligro? Borde incluido. */
+export function isInsideZone(pos, center, radius) {
+  return distanceXZ(pos, center) <= radius;
 }
 
 export function createFreeBattle(bossData) {
@@ -43,64 +70,61 @@ export function createFreeBattle(bossData) {
     bossHp: hp,
     bossMaxHp: hp,
     playerHp: PLAYER_ARCADE_HP,
-    round: 0,
-    lastRound: null,
+    bossPhase: null,
+    lastAttackAt: -Infinity,
+    lastEvent: null,
   };
 }
 
 export function beginFreeBattle(state) {
   if (state.phase !== 'intro') return state;
-  return { ...state, phase: 'telegraph', round: 1 };
+  return { ...state, phase: 'combat', bossPhase: 'recover' };
 }
 
-export function openQteWindow(state) {
-  if (state.phase !== 'telegraph') return state;
-  return { ...state, phase: 'window' };
+export function startTelegraph(state) {
+  if (state.phase !== 'combat' || state.bossPhase !== 'recover') return state;
+  return { ...state, bossPhase: 'telegraph' };
 }
 
-export function pressQte(state) {
-  if (state.phase === 'window') {
+/** Vence el delay del telegraph: la posición del jugador decide. */
+export function resolveTelegraph(state, inDanger) {
+  if (state.phase !== 'combat' || state.bossPhase !== 'telegraph') {
+    return state;
+  }
+  if (inDanger) {
+    const playerHp = state.playerHp - 1;
     return {
       ...state,
-      phase: 'resolving',
-      bossHp: state.bossHp - 1,
-      lastRound: { result: 'hit' },
+      playerHp,
+      phase: playerHp <= 0 ? 'playerDown' : 'combat',
+      bossPhase: 'recover',
+      lastEvent: { type: 'bossHit' },
     };
   }
-  if (state.phase === 'telegraph') {
-    return {
-      ...state,
-      phase: 'resolving',
-      playerHp: state.playerHp - 1,
-      lastRound: { result: 'early' },
-    };
-  }
-  return state;
+  return { ...state, bossPhase: 'opening', lastEvent: { type: 'dodge' } };
 }
 
-export function timeoutQte(state) {
-  if (state.phase !== 'window') return state;
-  return {
-    ...state,
-    phase: 'resolving',
-    playerHp: state.playerHp - 1,
-    lastRound: { result: 'late' },
-  };
+/** La apertura caduca sin castigo: el jefe se recompone. */
+export function closeOpening(state) {
+  if (state.phase !== 'combat' || state.bossPhase !== 'opening') return state;
+  return { ...state, bossPhase: 'recover' };
 }
 
-export function advanceFreeBattle(state) {
-  if (state.phase !== 'resolving') return state;
+/** Ataque libre: en rango y sin cooldown pendiente. Castigo x2 en apertura. */
+export function playerAttack(state, { nowMs, distance }) {
+  if (state.phase !== 'combat') return state;
+  if (distance > ATTACK_RANGE) return state;
+  if (nowMs - state.lastAttackAt < ATTACK_COOLDOWN_MS) return state;
 
-  if (state.playerHp <= 0) {
-    return { ...state, phase: 'playerDown' };
-  }
-  if (state.bossHp <= 0) {
-    return { ...state, phase: 'bossDown' };
-  }
+  const opening = state.bossPhase === 'opening';
+  const damage = opening ? OPENING_DAMAGE : 1;
+  const bossHp = Math.max(0, state.bossHp - damage);
   return {
     ...state,
-    phase: 'telegraph',
-    round: state.round + 1,
-    lastRound: null,
+    bossHp,
+    phase: bossHp <= 0 ? 'bossDown' : 'combat',
+    bossPhase: opening ? 'recover' : state.bossPhase, // castigo consume apertura
+    lastAttackAt: nowMs,
+    lastEvent: { type: 'playerHit', damage },
   };
 }
