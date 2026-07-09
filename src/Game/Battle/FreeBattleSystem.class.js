@@ -1,12 +1,15 @@
 import * as THREE from 'three';
 import FreeBattleUI from '../UI/FreeBattleUI.class';
 import {
-  createFreeBattle,
-  beginFreeBattle,
-  startTelegraph,
-  resolveTelegraph,
-  closeOpening,
-  playerAttack,
+  createFreeSession,
+  sessionTakeHit,
+  registerAttack,
+  createDuel,
+  duelStartTelegraph,
+  duelResolveTelegraph,
+  duelCloseOpening,
+  duelReceiveAttack,
+  pickAttackTarget,
   distanceXZ,
   isInsideZone,
   bossRecoveryDelay,
@@ -19,6 +22,8 @@ import {
   BOSS_CHASE_SPEED,
   CHASE_STOP_RANGE,
   TELEGRAPH_RANGE,
+  AGGRO_RANGE,
+  LEASH_RANGE,
 } from '../Logic/freeBattle.js';
 
 // Clips de combate (mismos nombres neutrales que la batalla educativa; se
@@ -47,18 +52,19 @@ const ZONE_DANGER_COLOR = 0xff3030;
 const ZONE_OPENING_COLOR = 0x46e07a;
 
 /**
- * Orquestador del Modo Batalla Libre v2: duelo de movimiento + esquiva +
- * contraataque contra cualquier jefe, SIN tocar el progreso educativo.
- * Conecta el reducer puro (freeBattle) con FreeBattleUI, el círculo de
- * peligro en el suelo, las animaciones y la cámara. El jugador se mueve
- * con normalidad (game.freeBattleActive) y ataca con ESPACIO; los timers
- * (recuperación → telegraph → resolución por posición → apertura) viven
- * aquí, la semántica en el reducer.
+ * Orquestador del Modo Batalla Libre v3 — AGRO MÚLTIPLE: una SESIÓN
+ * (aguante + cooldown del jugador) y un Map de DUELOS independientes, cada
+ * jefe con su ciclo (recover con persecución → telegraph → resolución por
+ * posición → opening), su círculo de peligro y sus timers. El agro se suma
+ * por proximidad automática (AGGRO_RANGE, sin F extra ni tope) y se libera
+ * por KO arcade individual (Death → Awaken → vuelta a su puesto) o por
+ * leash individual (LEASH_RANGE, HP restaurado — autocontenido). El caos
+ * de acumular perseguidores es el punto central de la mecánica.
  *
  * AISLAMIENTO (mini-plan, vigilado por tests/freeModeIsolation): aquí no
  * entran gameProgress, battleMachine ni sessionState — ni siquiera
  * Game.class (que carga sessionState): `game` llega inyectado desde World.
- * Jamás se llama a defeatBoss/saveDefeated/loseLife.
+ * Jamás se llama a defeatBoss/saveDefeated/loseLife, con 1 o con 10 jefes.
  */
 export default class FreeBattleSystem {
   constructor({ world, ui = null }) {
@@ -66,12 +72,8 @@ export default class FreeBattleSystem {
     this.game = world.game;
     // ui inyectable: el test de ciclo de vida corre headless (sin DOM)
     this.ui = ui ?? new FreeBattleUI();
-    this.state = null;
-    this.npc = null;
-    this.zone = null;
-    this.recoveryTimer = null;
-    this.telegraphTimer = null;
-    this.openingTimer = null;
+    this.session = null;
+    this.duels = new Map(); // bossId → { state, npc, zone, home, timers… }
     this.endTimer = null;
     this._onKeyDown = (e) => {
       if (e.code !== 'Space') return;
@@ -84,35 +86,38 @@ export default class FreeBattleSystem {
     if (this.game.battleActive) return;
     this.game.battleActive = true; // congela encuentros (no el movimiento…)
     this.game.freeBattleActive = true; // …porque este flag lo mantiene vivo
-    this.npc = npc;
-    // Puesto de guardia: la persecución lo mueve, al terminar vuelve aquí
-    // (las distancias de encuentro usan las posiciones originales).
-    this.homePos = { x: npc.model.position.x, z: npc.model.position.z };
-    this.readyToStrike = false;
 
-    const player = this.world.player;
-    player.faceTowards(npc.model.position.x, npc.model.position.z);
-    npc.faceTowards(player.player.position.x, player.player.position.z);
-
-    this.state = createFreeBattle(bossData);
-    this.ui.open(bossData, this.state);
-    this.setZone(npc);
+    this.session = createFreeSession();
+    this.ui.open(this.session);
     window.addEventListener('keydown', this._onKeyDown);
-
-    npc.playBattleClip(CLIPS.taunt.name, {
-      fallbackName: CLIPS.taunt.fallbackName,
-      onFinish: () => {
-        if (!this.state) return; // por si algo cerró la batalla entre medias
-        this.state = beginFreeBattle(this.state);
-        this.ui.showRecover();
-        this.scheduleBossAttack();
-      },
-    });
+    this.addDuel(bossData, npc);
   }
 
-  /** Círculo de peligro en el suelo, centrado en el jefe (patrón único v1;
+  /** Suma un jefe a la cacería (F inicial o agro automático por cercanía). */
+  addDuel(bossData, npc) {
+    const entry = {
+      state: createDuel(bossData),
+      npc,
+      home: { x: npc.model.position.x, z: npc.model.position.z },
+      zone: this.makeZone(npc),
+      ready: false,
+      recoveryTimer: null,
+      telegraphTimer: null,
+      openingTimer: null,
+    };
+    this.duels.set(bossData.id, entry);
+    this.ui.addDuelRow(bossData, entry.state);
+
+    // Provocación de entrada como sabor, sin bloquear su ciclo
+    npc.playBattleClip(CLIPS.taunt.name, {
+      fallbackName: CLIPS.taunt.fallbackName,
+    });
+    this.scheduleBossAttack(entry);
+  }
+
+  /** Círculo de peligro propio de cada jefe (patrón único: círculo centrado;
    *  conos/embestidas/patrones múltiples: iteración futura). */
-  setZone(npc) {
+  makeZone(npc) {
     const geometry = new THREE.CircleGeometry(DANGER_RADIUS, 48);
     const material = new THREE.MeshBasicMaterial({
       color: ZONE_DANGER_COLOR,
@@ -120,240 +125,312 @@ export default class FreeBattleSystem {
       opacity: 0.35,
       depthWrite: false,
     });
-    this.zone = new THREE.Mesh(geometry, material);
-    this.zone.rotation.x = -Math.PI / 2;
-    // El radio efectivo escala con el jefe: los grandes pegan más lejos
-    this.zone.scale.setScalar(npc.scaleFactor);
-    this.zone.position.set(npc.model.position.x, 0.03, npc.model.position.z);
-    this.zone.visible = false;
-    this.game.scene.add(this.zone);
+    const zone = new THREE.Mesh(geometry, material);
+    zone.rotation.x = -Math.PI / 2;
+    zone.scale.setScalar(npc.scaleFactor);
+    zone.position.set(npc.model.position.x, 0.03, npc.model.position.z);
+    zone.visible = false;
+    this.game.scene.add(zone);
+    return zone;
   }
 
-  /**
-   * El jefe se recupera un tiempo aleatorio; al cumplirse queda LISTO para
-   * atacar, pero el telegraph no se enciende hasta que la persecución lo
-   * planta a TELEGRAPH_RANGE del jugador (lo decide update(), cada frame).
-   */
-  scheduleBossAttack() {
-    this.readyToStrike = false;
-    this.recoveryTimer = setTimeout(() => {
-      this.readyToStrike = true;
+  /** Cooldown propio del jefe; al cumplirse queda LISTO y update() enciende
+   *  su telegraph cuando su persecución lo planta a TELEGRAPH_RANGE. */
+  scheduleBossAttack(entry) {
+    entry.ready = false;
+    entry.recoveryTimer = setTimeout(() => {
+      entry.ready = true;
     }, bossRecoveryDelay(Math.random));
   }
 
-  igniteTelegraph() {
-    const prev = this.state;
-    this.state = startTelegraph(prev);
-    if (this.state === prev) return;
-    this.zone.material.color.setHex(ZONE_DANGER_COLOR);
-    this.zone.visible = true;
+  /**
+   * Cada frame (desde World): agro automático por proximidad, y por duelo:
+   * leash individual, persecución, círculo pegado al jefe y encendido del
+   * telegraph con la presa a tiro.
+   */
+  update() {
+    if (!this.session || this.session.phase !== 'combat') return;
+    const playerPos = this.world.player.player.position;
+
+    // Agro automático: cualquier jefe vivo en estado normal se suma al
+    // acercarte — sin F extra y sin tope. El caos es la mecánica.
+    for (const npc of this.world.bosses) {
+      if (this.duels.has(npc.data.id)) continue;
+      const d = distanceXZ(playerPos, npc.model.position) / npc.scaleFactor;
+      if (d <= AGGRO_RANGE) this.addDuel(npc.data, npc);
+    }
+
+    for (const entry of [...this.duels.values()]) {
+      if (entry.state.bossPhase === 'down') continue; // su KO va por timers
+
+      const npc = entry.npc;
+      const scale = npc.scaleFactor;
+      const normalized =
+        distanceXZ(npc.model.position, playerPos) / scale;
+
+      // Leash individual: te alejaste lo bastante de ESE jefe → se libera
+      // (HP restaurado al descartar el duelo: batallas autocontenidas)
+      if (normalized > LEASH_RANGE) {
+        this.releaseDuel(entry);
+        continue;
+      }
+
+      npc.faceTowards(playerPos.x, playerPos.z);
+
+      if (entry.state.bossPhase === 'recover') {
+        const next = chaseStep(npc.model.position, playerPos, {
+          speed: BOSS_CHASE_SPEED,
+          dt: this.game.time.delta,
+          stopDistance: CHASE_STOP_RANGE * scale,
+        });
+        const moving =
+          next.x !== npc.model.position.x || next.z !== npc.model.position.z;
+        npc.model.position.x = next.x;
+        npc.model.position.z = next.z;
+        npc.setMoving(moving);
+
+        const dist = distanceXZ(npc.model.position, playerPos) / scale;
+        if (entry.ready && dist <= TELEGRAPH_RANGE) {
+          npc.setMoving(false);
+          this.igniteTelegraph(entry);
+        }
+      } else {
+        npc.setMoving(false); // telegrafiando o abierto: plantado
+      }
+
+      // El círculo de peligro viaja con su jefe (persecución y knockback)
+      entry.zone.position.set(
+        npc.model.position.x,
+        0.03,
+        npc.model.position.z,
+      );
+    }
+
+    // Todos liberados por leash: la cacería se disuelve sola (si ya hay
+    // un cierre con mensaje en curso — endTimer — no se le adelanta)
+    if (this.duels.size === 0 && !this.endTimer) this.endSession();
+  }
+
+  igniteTelegraph(entry) {
+    const prev = entry.state;
+    entry.state = duelStartTelegraph(prev);
+    if (entry.state === prev) return;
+    entry.ready = false;
+    entry.zone.material.color.setHex(ZONE_DANGER_COLOR);
+    entry.zone.visible = true;
+    this.ui.updateDuelRow(entry.state);
     this.ui.showTelegraph();
-    this.telegraphTimer = setTimeout(
-      () => this.resolveBossStrike(),
+    entry.telegraphTimer = setTimeout(
+      () => this.resolveBossStrike(entry),
       TELEGRAPH_DELAY_MS,
     );
   }
 
-  /** Vence el delay: la posición del jugador decide (dentro/fuera). */
-  resolveBossStrike() {
-    if (!this.state) return;
+  /** Vence el delay de ESTE jefe: la posición del jugador decide. */
+  resolveBossStrike(entry) {
+    if (!this.session || !this.duels.has(entry.state.bossId)) return;
     const player = this.world.player;
     const inDanger = isInsideZone(
       player.player.position,
-      this.npc.model.position,
-      DANGER_RADIUS * this.npc.scaleFactor,
+      entry.npc.model.position,
+      DANGER_RADIUS * entry.npc.scaleFactor,
     );
 
-    const prev = this.state;
-    this.state = resolveTelegraph(prev, inDanger);
-    if (this.state === prev) return;
+    const prev = entry.state;
+    entry.state = duelResolveTelegraph(prev, inDanger);
+    if (entry.state === prev) return;
 
-    this.npc.playBattleClip(CLIPS.attack.name, {
+    entry.npc.playBattleClip(CLIPS.attack.name, {
       fallbackName: CLIPS.attack.fallbackName,
     });
 
     if (inDanger) {
-      this.zone.visible = false;
+      entry.zone.visible = false;
+      this.session = sessionTakeHit(this.session);
+      this.ui.updatePlayer(this.session);
       player.playBattleClip(CLIPS.hit.name, {
         fallbackName: CLIPS.hit.fallbackName,
       });
       this.game.camera.shake(0.18, 0.35);
-      this.ui.showEvent(this.state);
-      if (this.state.phase === 'playerDown') {
+      this.ui.showEvent(entry.state);
+      this.ui.updateDuelRow(entry.state);
+      if (this.session.phase === 'playerDown') {
         this.onPlayerDown();
       } else {
-        this.scheduleBossAttack();
+        this.scheduleBossAttack(entry);
       }
     } else {
-      // Esquiva: el círculo se vuelve verde — ventana de castigo abierta
-      this.zone.material.color.setHex(ZONE_OPENING_COLOR);
+      // Esquiva: SU círculo se vuelve verde — ventana de castigo abierta
+      entry.zone.material.color.setHex(ZONE_OPENING_COLOR);
       this.ui.showOpening();
-      this.openingTimer = setTimeout(() => this.expireOpening(), OPENING_MS);
+      this.ui.updateDuelRow(entry.state);
+      entry.openingTimer = setTimeout(
+        () => this.expireOpening(entry),
+        OPENING_MS,
+      );
     }
   }
 
-  /** La apertura caduca sin castigo: el jefe se recompone. */
-  expireOpening() {
-    const prev = this.state;
-    this.state = closeOpening(prev);
-    if (this.state === prev) return;
-    this.zone.visible = false;
+  /** La apertura de ESE jefe caduca sin castigo. */
+  expireOpening(entry) {
+    const prev = entry.state;
+    entry.state = duelCloseOpening(prev);
+    if (entry.state === prev) return;
+    entry.zone.visible = false;
+    this.ui.updateDuelRow(entry.state);
     this.ui.showRecover();
-    this.scheduleBossAttack();
+    this.scheduleBossAttack(entry);
   }
 
-  /** ESPACIO: ataque libre — el reducer aplica rango y cooldown. */
+  /**
+   * ESPACIO: swing único. El objetivo lo decide pickAttackTarget (regla de
+   * Charly: opening en rango gana SIEMPRE); el cooldown, registerAttack.
+   */
   handleAttack() {
-    if (!this.state) return;
-    const player = this.world.player;
-    const prev = this.state;
-    this.state = playerAttack(prev, {
-      nowMs: performance.now(),
-      // Distancia normalizada por la escala del jefe (como el sensor de
-      // encuentros): a un Warrior de 1.8 se le alcanza desde más lejos.
-      distance:
-        distanceXZ(player.player.position, this.npc.model.position) /
-        this.npc.scaleFactor,
-    });
-    if (this.state === prev) return; // fuera de rango o en cooldown
+    if (!this.session) return;
+    const playerPos = this.world.player.player.position;
 
-    const { damage } = this.state.lastEvent;
+    const distancesById = {};
+    for (const entry of this.duels.values()) {
+      distancesById[entry.state.bossId] =
+        distanceXZ(playerPos, entry.npc.model.position) /
+        entry.npc.scaleFactor;
+    }
+    const targetId = pickAttackTarget(
+      [...this.duels.values()].map((e) => e.state),
+      distancesById,
+    );
+    if (!targetId) return; // nadie a tiro
+
+    const afterSwing = registerAttack(this.session, performance.now());
+    if (afterSwing === this.session) return; // cooldown pendiente
+    this.session = afterSwing;
+
+    const entry = this.duels.get(targetId);
+    const prev = entry.state;
+    entry.state = duelReceiveAttack(prev);
+    const { damage } = entry.state.lastEvent;
     const consumedOpening = prev.bossPhase === 'opening';
-    player.faceTowards(this.npc.model.position.x, this.npc.model.position.z);
+    const npc = entry.npc;
+    const player = this.world.player;
+
+    player.faceTowards(npc.model.position.x, npc.model.position.z);
     player.playBattleClip(CLIPS.attack.name, {
       fallbackName: CLIPS.attack.fallbackName,
     });
-    // Impacto que se lee: flinch + retroceso físico del jefe (el círculo
-    // lo sigue vía update); shake/punchZoom rematan abajo.
-    this.npc.playBattleClip(CLIPS.hit.name, {
+    // Impacto que se lee: flinch + retroceso físico (su círculo lo sigue
+    // vía update); shake/punchZoom rematan abajo.
+    npc.playBattleClip(CLIPS.hit.name, {
       fallbackName: CLIPS.hit.fallbackName,
     });
     const pushed = pushBack(
-      this.npc.model.position,
-      player.player.position,
-      KNOCKBACK_DISTANCE * this.npc.scaleFactor,
+      npc.model.position,
+      playerPos,
+      KNOCKBACK_DISTANCE * npc.scaleFactor,
     );
-    this.npc.model.position.x = pushed.x;
-    this.npc.model.position.z = pushed.z;
-    const fatal = this.state.phase === 'bossDown';
-    const strong = fatal || damage > 1;
+    npc.model.position.x = pushed.x;
+    npc.model.position.z = pushed.z;
+
+    const ko = entry.state.bossPhase === 'down';
+    const strong = ko || damage > 1;
     this.game.camera.punchZoom(strong ? 0.82 : 0.92, strong ? 0.45 : 0.25);
     this.game.camera.shake(strong ? 0.14 : 0.07, strong ? 0.4 : 0.22);
-    this.ui.showEvent(this.state);
+    this.ui.showEvent(entry.state);
+    this.ui.updateDuelRow(entry.state);
 
-    if (fatal) {
-      this.clearTimers();
-      this.zone.visible = false;
-      this.onBossDown();
+    if (ko) {
+      this.onDuelKO(entry);
       return;
     }
     if (consumedOpening) {
-      // El castigo cierra la apertura: se reanuda el ciclo del jefe
-      clearTimeout(this.openingTimer);
-      this.zone.visible = false;
-      this.scheduleBossAttack();
+      // El castigo cierra SU apertura: se reanuda el ciclo de ese jefe
+      clearTimeout(entry.openingTimer);
+      entry.zone.visible = false;
+      this.scheduleBossAttack(entry);
     }
   }
 
-  /** El jefe "cae"… y se levanta: en arcade nadie queda derrotado. */
-  onBossDown() {
-    this.ui.showOutcome(this.state);
+  /**
+   * KO arcade de UN jefe entre varios: cae, se levanta con Awaken y vuelve
+   * a su puesto — los demás siguen persiguiendo sin interrupción.
+   */
+  onDuelKO(entry) {
+    this.clearDuelTimers(entry);
+    entry.zone.visible = false;
     this.game.camera.punchZoom(0.7, 0.8);
-    this.npc.playBattleClip(CLIPS.bossDeath.name, {
+    entry.npc.playBattleClip(CLIPS.bossDeath.name, {
       fallbackName: CLIPS.bossDeath.fallbackName,
       returnToIdle: false,
       onFinish: () => {
-        this.endTimer = setTimeout(() => {
-          this.npc.playBattleClip(CLIPS.bossAwaken.name, {
+        entry.koTimer = setTimeout(() => {
+          entry.npc.playBattleClip(CLIPS.bossAwaken.name, {
             fallbackName: CLIPS.bossAwaken.fallbackName,
-            onFinish: () => this.endBattle(),
+            onFinish: () => {
+              this.releaseDuel(entry);
+              if (this.duels.size === 0 && this.session) {
+                this.ui.showOutcome('cleared');
+                this.endTimer = setTimeout(() => this.endSession(), OUTCOME_MS);
+              }
+            },
           });
         }, BOSS_DOWN_POSE_MS);
       },
     });
   }
 
-  /** El jugador cae… sin perder vidas globales: se reincorpora y listo. */
+  /** El jugador cae… sin perder vidas globales: todos se retiran. */
   onPlayerDown() {
-    this.clearTimers();
-    this.zone.visible = false;
-    this.ui.showOutcome(this.state);
-    this.npc.playBattleClip(CLIPS.taunt.name, {
-      fallbackName: CLIPS.taunt.fallbackName,
-    });
+    for (const entry of this.duels.values()) {
+      this.clearDuelTimers(entry);
+      entry.zone.visible = false;
+      entry.npc.playBattleClip(CLIPS.taunt.name, {
+        fallbackName: CLIPS.taunt.fallbackName,
+      });
+    }
+    this.ui.showOutcome('playerDown');
     this.world.player.playBattleClip(CLIPS.playerKnockdown.name, {
       fallbackName: CLIPS.playerKnockdown.fallbackName,
     });
-    this.endTimer = setTimeout(() => this.endBattle(), OUTCOME_MS);
+    this.endTimer = setTimeout(() => this.endSession(), OUTCOME_MS);
   }
 
-  /**
-   * Cada frame (desde World): el jefe encara al jugador, lo PERSIGUE
-   * mientras se recupera (la amenaza la impone él, no el jugador), el
-   * círculo lo acompaña, y con la presa a tiro enciende el telegraph.
-   */
-  update() {
-    if (!this.state || !this.npc) return;
-    if (this.state.phase !== 'combat') return;
-    const npc = this.npc;
-    const playerPos = this.world.player.player.position;
-    npc.faceTowards(playerPos.x, playerPos.z);
-
-    const scale = npc.scaleFactor;
-    if (this.state.bossPhase === 'recover') {
-      const next = chaseStep(npc.model.position, playerPos, {
-        speed: BOSS_CHASE_SPEED,
-        dt: this.game.time.delta,
-        stopDistance: CHASE_STOP_RANGE * scale,
-      });
-      const moving =
-        next.x !== npc.model.position.x || next.z !== npc.model.position.z;
-      npc.model.position.x = next.x;
-      npc.model.position.z = next.z;
-      npc.setMoving(moving);
-
-      const normalized =
-        distanceXZ(npc.model.position, playerPos) / scale;
-      if (this.readyToStrike && normalized <= TELEGRAPH_RANGE) {
-        this.readyToStrike = false;
-        npc.setMoving(false);
-        this.igniteTelegraph();
-      }
-    } else {
-      npc.setMoving(false); // telegrafiando o abierto: plantado
-    }
-
-    // El círculo de peligro viaja con el jefe (persecución y knockback)
-    this.zone.position.set(npc.model.position.x, 0.03, npc.model.position.z);
+  /** Saca a un jefe de la cacería (KO o leash): vuelve a su puesto de
+   *  guardia y su duelo se descarta — el HP no se recuerda. */
+  releaseDuel(entry) {
+    this.clearDuelTimers(entry);
+    entry.npc.setMoving(false);
+    entry.npc.model.position.x = entry.home.x;
+    entry.npc.model.position.z = entry.home.z;
+    this.disposeZone(entry);
+    this.ui.removeDuelRow(entry.state.bossId);
+    this.duels.delete(entry.state.bossId);
   }
 
-  clearTimers() {
-    clearTimeout(this.recoveryTimer);
-    clearTimeout(this.telegraphTimer);
-    clearTimeout(this.openingTimer);
+  clearDuelTimers(entry) {
+    clearTimeout(entry.recoveryTimer);
+    clearTimeout(entry.telegraphTimer);
+    clearTimeout(entry.openingTimer);
+    clearTimeout(entry.koTimer);
+  }
+
+  disposeZone(entry) {
+    if (!entry.zone) return;
+    this.game.scene.remove(entry.zone);
+    entry.zone.geometry.dispose();
+    entry.zone.material.dispose();
+    entry.zone = null;
+  }
+
+  endSession() {
     clearTimeout(this.endTimer);
-  }
-
-  endBattle() {
-    this.clearTimers();
+    this.endTimer = null;
     window.removeEventListener('keydown', this._onKeyDown);
-    if (this.npc && this.homePos) {
-      // El guardián vuelve a su puesto (coherente con bossPlacement y el
-      // sensor de encuentros; el esqueleto "recomponiéndose" lo justifica)
-      this.npc.setMoving(false);
-      this.npc.model.position.x = this.homePos.x;
-      this.npc.model.position.z = this.homePos.z;
-    }
-    if (this.zone) {
-      this.game.scene.remove(this.zone);
-      this.zone.geometry.dispose();
-      this.zone.material.dispose();
-      this.zone = null;
+    for (const entry of [...this.duels.values()]) {
+      this.releaseDuel(entry);
     }
     this.ui.close();
     this.game.battleActive = false;
     this.game.freeBattleActive = false;
-    this.state = null;
-    this.npc = null;
+    this.session = null;
   }
 }
