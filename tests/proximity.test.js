@@ -162,3 +162,40 @@ describe('EncounterSensor (aviso de proximidad: enter/exit con histéresis)', ()
     expect(s.currentBossId).toBeNull();
   });
 });
+
+describe('EncounterSensor.rearm — el aviso vuelve tras una batalla', () => {
+  /**
+   * REGRESIÓN (playtest de Charly, batalla libre): durante una batalla el
+   * sensor está suspendido (updateEncounters retorna temprano) y nunca
+   * emite 'exit'. Al terminar, si el jugador sigue a menos del rearmRadius
+   * del jefe retado, currentBossId sigue armado → jamás hay transición
+   * 'enter' → el banner no reaparece salvo alejándose >rearm (7.2 unidades
+   * en un Warrior) y volviendo. rearm() desarma el sensor SIN emitir nada:
+   * el frame siguiente re-dispara 'enter' si hay jefe en radio de trigger.
+   */
+  it('tras rearm, el mismo jefe a distancia de trigger vuelve a disparar enter', () => {
+    const sensor = new EncounterSensor();
+    expect(sensor.update({ id: 'umbral', distance: 2 })).toBe('enter');
+    // …batalla: el sensor no recibe updates. Termina con el jugador cerca.
+    sensor.rearm();
+    expect(sensor.currentBossId).toBeNull();
+    expect(sensor.update({ id: 'umbral', distance: 2 })).toBe('enter');
+  });
+
+  it('tras rearm lejos del jefe, no dispara hasta volver a entrar', () => {
+    const sensor = new EncounterSensor();
+    sensor.update({ id: 'umbral', distance: 2 });
+    sensor.rearm();
+    // A 3 unidades: dentro del rearm (4) pero fuera del trigger (2.5):
+    // sin histéresis heredada, el aviso espera a una entrada de verdad
+    expect(sensor.update({ id: 'umbral', distance: 3 })).toBeNull();
+    expect(sensor.update({ id: 'umbral', distance: 2.4 })).toBe('enter');
+  });
+
+  it('rearm con el sensor ya desarmado es inofensivo', () => {
+    const sensor = new EncounterSensor();
+    sensor.rearm();
+    expect(sensor.currentBossId).toBeNull();
+    expect(sensor.update(null)).toBeNull(); // sin exit fantasma
+  });
+});

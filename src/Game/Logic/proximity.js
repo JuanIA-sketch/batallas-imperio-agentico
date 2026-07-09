@@ -55,6 +55,16 @@ export class EncounterSensor {
   }
 
   /**
+   * Desarma el sensor sin emitir nada. Para el fin de una batalla: el
+   * sensor estuvo suspendido (sin updates) y nunca emitió 'exit'; si el
+   * jugador sigue junto al jefe, sin rearm no habría transición 'enter'
+   * posible y el aviso no volvería a aparecer jamás.
+   */
+  rearm() {
+    this.currentBossId = null;
+  }
+
+  /**
    * @param {{id: string, distance: number} | null} nearest
    * @returns {'enter' | 'exit' | null}
    */

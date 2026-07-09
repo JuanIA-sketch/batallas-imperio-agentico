@@ -103,7 +103,18 @@ export default class World {
   }
 
   updateEncounters() {
-    if (this.game.battleActive) return;
+    if (this.game.battleActive) {
+      this._battleWasActive = true;
+      return;
+    }
+    // Flanco de bajada de la batalla (educativa O libre): el sensor se
+    // rearma para que el aviso reaparezca aunque el jugador haya quedado
+    // dentro del radio de rearme del jefe retado (durante la batalla el
+    // sensor está suspendido y nunca emite 'exit').
+    if (this._battleWasActive) {
+      this._battleWasActive = false;
+      this.encounterSensor.rearm();
+    }
 
     const playerPos = this.player.player.position;
     const nearest = findNearestBossInRange(

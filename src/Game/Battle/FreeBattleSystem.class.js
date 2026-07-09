@@ -55,10 +55,11 @@ const ZONE_OPENING_COLOR = 0x46e07a;
  * Jamás se llama a defeatBoss/saveDefeated/loseLife.
  */
 export default class FreeBattleSystem {
-  constructor({ world }) {
+  constructor({ world, ui = null }) {
     this.world = world;
     this.game = world.game;
-    this.ui = new FreeBattleUI();
+    // ui inyectable: el test de ciclo de vida corre headless (sin DOM)
+    this.ui = ui ?? new FreeBattleUI();
     this.state = null;
     this.npc = null;
     this.zone = null;
