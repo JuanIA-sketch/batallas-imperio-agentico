@@ -80,7 +80,7 @@ npm test             # correr tests una vez (npm run test:watch = modo watch)
   animaciones combate · `42452fa` battle UI/HUD · `286dde8` BattleSystem.
 
 **✅ Remate de Fase 3 — los 4 ajustes pedidos por Charly (sesión 9-jul-2026),
-todos HECHOS. Fase 3 CERRADA con 165 tests verdes:**
+todos HECHOS. Fase 3 CERRADA con 177 tests verdes:**
 
 1. ✅ Barajar opciones de respuesta por batalla (`7ab2f05`):
    `Logic/shuffle.js` (Fisher-Yates puro, TDD 8 tests), cableado en
@@ -93,35 +93,61 @@ todos HECHOS. Fase 3 CERRADA con 165 tests verdes:**
 3. ✅ Resumen de aprendizaje (`8869ccc`): `UI/SummaryUI.class.js`,
    tecla **M** fuera de batalla (hint en HUD) y botón secundario en la
    pantalla "Maestro del Imperio". Lee `progress.defeated` al abrirse.
-4. ✅ **Modo Batalla Libre** (`6fbff6a` reducer · `6e037cc` sistema):
-   duelo arcade de QTE contra cualquier jefe, TOTALMENTE aislado del
-   progreso educativo (mini-plan aprobado por Charly + 3 ajustes suyos):
-   - `Logic/freeBattle.js`: reducer puro TDD (22 tests). Rondas
-     telegraph (600–1600 ms aleatorio, pulsar ahí = fallo "early") →
-     window (750 ms para pulsar **Espacio**; dejarla pasar = "late") →
-     resolving → bossDown/playerDown. HP arcade **escala por nivel**
-     (tabla propia `ARCADE_HP_BY_LEVEL = {0:3, 1:5, 2:7}`, decisión
-     consciente — independiente del hp educativo y de SCALE_BY_LEVEL);
-     el jugador aguanta 3 golpes arcade, JAMÁS las vidas globales.
+4. ✅ **Modo Batalla Libre** — duelo arcade contra cualquier jefe,
+   TOTALMENTE aislado del progreso educativo. Historia: v1 QTE de
+   tecla/ventana (`6fbff6a`+`6e037cc`) → Charly lo descartó por falta de
+   agencia → **v2 movimiento + esquiva + contraataque** (`9d6a306`
+   reducer · `500d17e` cableado), diseño vigente:
+   - `Logic/freeBattle.js`: reducer puro TDD (28 tests, reescritos —
+     no parchados — sobre la v1). Ataque libre con **Espacio** en rango
+     (`ATTACK_RANGE = 2.5`, cooldown `ATTACK_COOLDOWN_MS = 450`);
+     ciclo del jefe recover (aleatorio 900–1800 ms) → telegraph: círculo
+     de peligro en el suelo (`DANGER_RADIUS = 2.5`, igual al rango a
+     propósito: pegar exige exponerse; ambos escalan por el scaleFactor
+     del jefe en el orquestador) → tras `TELEGRAPH_DELAY_MS = 1000`
+     (más que los 750 del QTE viejo: hay que DESPLAZARSE) se resuelve
+     **por posición**: dentro = golpe, fuera = esquiva que abre al jefe
+     `OPENING_MS = 600` para castigo con daño x2 (`OPENING_DAMAGE`).
+     Todas las constantes ajustables para playtest. Tiempo y posición
+     entran como DATOS (nowMs/distance/inDanger): el reducer no lee
+     reloj ni escena. HP arcade **escala por nivel** (tabla propia
+     `ARCADE_HP_BY_LEVEL = {0:3, 1:5, 2:7}`, independiente del hp
+     educativo y de SCALE_BY_LEVEL); el jugador aguanta 3 golpes
+     arcade, JAMÁS las vidas globales.
+   - **PENDIENTE (iteración futura)**: un solo patrón de ataque
+     (círculo centrado en el jefe). Conos, embestidas y patrones
+     múltiples quedan documentados como siguiente paso del modo.
    - `Battle/FreeBattleSystem.class.js` + `UI/FreeBattleUI.class.js`:
-     orquestador paralelo a BattleSystem; reutiliza solo animator (vía
-     playBattleClip), shake/punchZoom y el flag `battleActive`. Recibe
-     `game` INYECTADO desde World (no importa Game.class, que carga
-     sessionState). El jefe "cae" y se levanta con
-     `Skeletons_Awaken_Standing` (fallback `_Floor`, verificados en los
-     4 GLB); nunca se llama defeatBoss/saveDefeated/loseLife.
+     orquestador paralelo a BattleSystem; timers y círculo
+     (CircleGeometry roja 0.35, verde en apertura) aquí, semántica en
+     el reducer. Reutiliza solo animator (vía playBattleClip) y
+     shake/punchZoom. Recibe `game` INYECTADO desde World (no importa
+     Game.class, que carga sessionState). `game.freeBattleActive`:
+     congela encuentros pero Player conserva WASD para esquivar (los
+     one-shots de combate terminan solos quieto y el movimiento los
+     cancela). El jefe encara al jugador móvil cada frame, y al "caer"
+     se levanta con `Skeletons_Awaken_Standing` (fallback `_Floor`,
+     verificados en los 4 GLB); nunca defeatBoss/saveDefeated/loseLife.
    - Prompt dual en el aviso de proximidad: **[E] Aprender / [F]
-     Batalla libre** (mismo flanco de subida en World).
+     Batalla libre** (decisión pura en `Logic/encounterInput.js`).
    - `tests/freeModeIsolation.test.js` (12 tests de ARQUITECTURA):
      los ficheros del modo libre no importan gameProgress/battleMachine/
      sessionState ni directo NI en sus imports de primer nivel (refuerzo
-     pedido por Charly), y sentido inverso. Ficheros nuevos del modo se
-     registran en `FREE_MODE_FILES` para quedar vigilados. Limitación
-     conocida: la vigilancia transitiva llega a primer nivel, no es
-     recursiva completa.
-   - Lógica pura verificada con la suite; la demo visual del QTE
-     (`npm run dev` → acercarse a un jefe → F) queda pendiente del ojo
-     de Charly, como todo el código de render.
+     pedido por Charly), y sentido inverso. Sobrevivió a la reescritura
+     v1→v2 sin tocar una línea. Ficheros nuevos del modo se registran
+     en `FREE_MODE_FILES`. Limitación conocida: la vigilancia
+     transitiva llega a primer nivel, no es recursiva completa.
+   - Lógica pura verificada con la suite; la demo visual (`npm run
+     dev` → acercarse a un jefe → F → esquivar el círculo y pegar con
+     Espacio) queda pendiente del ojo de Charly, como todo el render.
+
+**🐛 Fix post-cierre (`6bb5ff3`)**: el cableado dual E/F (`6e037cc`) mató
+el banner de encuentro — `challenge()` corría cada frame y llamaba a
+`encounterBanner.hide()` con solo tener un jefe en rango, antes de mirar
+los flancos de tecla; el show() del evento se deshacía al frame
+siguiente. La decisión de teclas vive ahora en `Logic/encounterInput.js`
+(`challengeAction` pura, TDD 6 tests con el caso de regresión: sin
+flanco → null → NO tocar el banner) y World solo actúa cuando hay acción.
 
 **⏭️ Después: Fase 4 — contenido completo.** Revisión pedagógica de las 30
 preguntas (curva fácil→media→aplicación validada con ojos humanos, no solo
