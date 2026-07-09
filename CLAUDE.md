@@ -80,7 +80,7 @@ npm test             # correr tests una vez (npm run test:watch = modo watch)
   animaciones combate · `42452fa` battle UI/HUD · `286dde8` BattleSystem.
 
 **✅ Remate de Fase 3 — los 4 ajustes pedidos por Charly (sesión 9-jul-2026),
-todos HECHOS. Fase 3 CERRADA con 177 tests verdes:**
+todos HECHOS. Fase 3 CERRADA con 198 tests verdes:**
 
 1. ✅ Barajar opciones de respuesta por batalla (`7ab2f05`):
    `Logic/shuffle.js` (Fisher-Yates puro, TDD 8 tests), cableado en
@@ -114,6 +114,23 @@ todos HECHOS. Fase 3 CERRADA con 177 tests verdes:**
      `ARCADE_HP_BY_LEVEL = {0:3, 1:5, 2:7}`, independiente del hp
      educativo y de SCALE_BY_LEVEL); el jugador aguanta 3 golpes
      arcade, JAMÁS las vidas globales.
+   - **Ajustes de playtest (sesión 2, 9-jul-2026)**: (a) `a3d19e7`
+     **persecución activa** — el jefe camina hacia el jugador durante
+     recover (`chaseStep` puro: `BOSS_CHASE_SPEED = 3.2`, entre andar
+     2.5 y correr 5 del jugador; frena en `CHASE_STOP_RANGE = 1.5`) y
+     el telegraph ya no es solo por timer: el timer arma
+     `readyToStrike` y update() lo enciende cuando la presa está a
+     `TELEGRAPH_RANGE = 2.0` (< DANGER_RADIUS: arrancas dentro del
+     círculo). `BossNPC.setMoving` alterna Idle/`Walking_D_Skeletons`;
+     el círculo viaja con el jefe y al terminar VUELVE a su puesto
+     (coherencia con bossPlacement/sensor). (b) `4ef10ec` **knockback**
+     — `pushBack` puro (`KNOCKBACK_DISTANCE = 0.5`·escala) + flinch
+     Hit_A + shake/punchZoom: pegar → retrocede → la persecución lo
+     trae de vuelta. (c) Playtest headless en
+     `tests/freeBattleLifecycle.test.js` (9 tests: frames simulados con
+     timers falsos + UI inyectable — persecución, encendido a rango,
+     feedback, retorno al puesto, y flags liberados en victoria Y
+     derrota).
    - **PENDIENTE (iteración futura)**: un solo patrón de ataque
      (círculo centrado en el jefe). Conos, embestidas y patrones
      múltiples quedan documentados como siguiente paso del modo.
@@ -148,6 +165,15 @@ los flancos de tecla; el show() del evento se deshacía al frame
 siguiente. La decisión de teclas vive ahora en `Logic/encounterInput.js`
 (`challengeAction` pura, TDD 6 tests con el caso de regresión: sin
 flanco → null → NO tocar el banner) y World solo actúa cuando hay acción.
+
+**🐛 Fix banner №2 (`a68b6cf`)**: tras una Batalla Libre el banner no
+reaparecía. NO eran los flags (el test de ciclo de vida demuestra que
+battleActive/freeBattleActive se liberan en victoria y derrota): durante
+la batalla el sensor de encuentros está suspendido y nunca emite 'exit';
+al terminar, si el jugador sigue a < rearmRadius (4×escala) el
+`currentBossId` sigue armado y no existe transición 'enter' posible.
+Afectaba también al retreat educativo. Fix: `EncounterSensor.rearm()`
+(TDD 3 tests) + World lo invoca en el flanco de bajada de battleActive.
 
 **⏭️ Después: Fase 4 — contenido completo.** Revisión pedagógica de las 30
 preguntas (curva fácil→media→aplicación validada con ojos humanos, no solo
