@@ -46,7 +46,7 @@
         "opciones": [
           "Un programa con el que conversas escribiendo (o hablando)",
           "Una persona que responde mensajes muy rápido",
-          "Un virus que se mete en tu WhatsApp"
+          "Una aplicación para editar fotos"
         ],
         "correcta": 0,
         "explicacion": "Un chatbot es un programa que conversa contigo: le escribes y responde. ChatGPT, Claude o Gemini son ejemplos famosos."
@@ -198,7 +198,7 @@
         "opciones": [
           "Cuando la IA ve imágenes raras",
           "Cuando la IA afirma con seguridad algo falso o inventado",
-          "Un virus informático"
+          "Un error de conexión a internet"
         ],
         "correcta": 1,
         "explicacion": "Alucinar es inventar con confianza: datos, fechas, citas o fuentes que suenan perfectas... y son falsas."
@@ -232,7 +232,18 @@
     "preguntas": [
       {
         "nivel": "facil",
-        "pregunta": "¿Qué hace principalmente un Agente Orquestador?",
+        "pregunta": "Un chatbot normal conversa contigo y responde texto. ¿Qué tiene DE MÁS un agente de IA?",
+        "opciones": [
+          "Nada, son exactamente lo mismo",
+          "Puede decidir pasos y actuar por su cuenta: usar herramientas, ejecutar tareas, no solo responder",
+          "Solo que habla con una voz más natural"
+        ],
+        "correcta": 1,
+        "explicacion": "Un chatbot conversa; un agente además ACTÚA — decide qué hacer y ejecuta pasos (coordinar, recordar, usar herramientas, buscar información) en vez de solo responder texto."
+      },
+      {
+        "nivel": "media",
+        "pregunta": "Dentro de un sistema con varios agentes, ¿qué hace específicamente un Agente Orquestador?",
         "opciones": [
           "Genera imágenes",
           "Coordina tareas entre otros agentes especializados",
@@ -240,17 +251,6 @@
         ],
         "correcta": 1,
         "explicacion": "Como un director de orquesta: no toca todos los instrumentos, dirige a los que sí."
-      },
-      {
-        "nivel": "media",
-        "pregunta": "¿Por qué usar varios agentes especializados en vez de uno que lo haga todo?",
-        "opciones": [
-          "Porque es más caro y eso da estatus",
-          "Cada especialista hace mejor su parte, y el orquestador une los resultados",
-          "Porque un solo agente es ilegal"
-        ],
-        "correcta": 1,
-        "explicacion": "Igual que en una empresa: especialistas enfocados rinden más que un 'todólogo'. El orquestador reparte y ensambla."
       },
       {
         "nivel": "aplicacion",
@@ -261,7 +261,7 @@
           "Tres chatbots abiertos en tres pestañas"
         ],
         "correcta": 1,
-        "explicacion": "Eso ES orquestar: dividir el flujo en pasos, asignar cada uno a un agente especializado y encadenar los resultados."
+        "explicacion": "Eso ES orquestar: dividir el flujo en pasos, asignar cada uno a un agente especializado y encadenar los resultados — un especialista enfocado rinde más que un solo agente tratando de hacerlo todo."
       }
     ]
   },
@@ -274,17 +274,17 @@
         "opciones": [
           "Recordar información entre conversaciones distintas",
           "Más velocidad de respuesta",
-          "Batería infinita"
+          "Una voz más humana al hablar"
         ],
         "correcta": 0,
         "explicacion": "Sin memoria, cada conversación arranca de cero. Con memoria, el agente recuerda quién eres y qué acordaron la última vez."
       },
       {
         "nivel": "media",
-        "pregunta": "¿En qué se diferencia la memoria persistente de la ventana de contexto?",
+        "pregunta": "La 'ventana de contexto' es todo lo que la IA tiene presente durante UNA conversación. ¿En qué se diferencia de la memoria persistente?",
         "opciones": [
           "Son exactamente lo mismo",
-          "El contexto vive solo durante la conversación; la memoria se guarda fuera y sobrevive entre sesiones",
+          "El contexto se limpia al cerrar esa conversación; la memoria persistente se guarda aparte y sobrevive entre sesiones",
           "La memoria es más rápida pero se borra antes"
         ],
         "correcta": 1,
