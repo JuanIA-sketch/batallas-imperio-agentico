@@ -6,6 +6,7 @@ import VillageDressing from './Components/Houses/VillageDressing.class';
 import { PLAZA_RADIUS } from '../Logic/villageDressing.js';
 import Sky, { SKY_HORIZON_COLOR } from './Components/Sky/Sky.class';
 import { createTerrainHeight, PAD_BLEND } from '../Logic/terrain.js';
+import { fogFarForPlayerRadius, FOG_NEAR } from '../Logic/fog.js';
 import { computeHousePlacements, housePads } from '../Logic/housePlacement.js';
 import Scenery from './Components/Scenery/Scenery.class';
 import Lighting from './Components/Lighting/Lighting.class';
@@ -36,12 +37,17 @@ export default class World {
     /**
      * Scene objects
      */
-    // Niebla lineal: cero efecto bajo near=15 (el zoom máximo de la chase cam
-    // es 10, así el personaje nunca se oscurece) y funde el horizonte entre
-    // 15 y 60. Las DISTANCIAS están calibradas contra los anillos de jefes
-    // (r=10/25/40, Fase 2) — NO tocarlas. El COLOR es el del horizonte del
-    // cielo (Fase 5): el suelo lejano se funde en el cielo sin costura.
-    this.scene.fog = new THREE.Fog(SKY_HORIZON_COLOR, 15, 60);
+    // Niebla lineal DINÁMICA (Logic/fog.js): near=15 fijo (cero niebla
+    // dentro del zoom máximo 10 de la chase cam) y far por posición del
+    // jugador — 60 EXACTO en la meseta (revelación de jefes 10/25/40 de
+    // Fase 2 intacta) abriéndose a 150 en el anillo de exploración para
+    // ver aldea/molino/colinas. update() lo refresca cada frame. El
+    // COLOR es el del horizonte: el suelo lejano se funde sin costura.
+    this.scene.fog = new THREE.Fog(
+      SKY_HORIZON_COLOR,
+      FOG_NEAR,
+      fogFarForPlayerRadius(0),
+    );
     this.sky = new Sky();
     // Terreno con elevación (Expansión del mundo): meseta y=0 hasta r=50
     // — los anillos de combate 10/25/40 + leash viven en plano, igual que
@@ -221,6 +227,12 @@ export default class World {
   update() {
     this.sky.update(); // el domo sigue a la cámara
     this.player.update();
+    // La niebla respira con la posición: meseta cerrada (revelación de
+    // jefes), exploración abierta (se ve la aldea desde las colinas)
+    const playerXZ = this.player.player.position;
+    this.scene.fog.far = fogFarForPlayerRadius(
+      Math.hypot(playerXZ.x, playerXZ.z),
+    );
     for (const boss of this.bosses) {
       boss.update();
     }

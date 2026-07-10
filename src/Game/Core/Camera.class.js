@@ -3,7 +3,9 @@ import Game from '../Game.class';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 export default class Camera {
-  constructor(fov = 35, near = 0.1, far = 100) {
+  // far 230 (antes 100): la niebla dinámica abre la vista a 150 en el
+  // anillo de exploración — el far debe superar ese alcance con margen.
+  constructor(fov = 35, near = 0.1, far = 230) {
     this.game = Game.getInstance();
     this.canvas = this.game.canvas;
     this.sizes = this.game.sizes;
