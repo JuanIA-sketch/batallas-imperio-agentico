@@ -368,6 +368,25 @@ por paso.
     elevado, onFinish diferido 1500ms). LECCIÓN para futuros flujos: no
     colgar UI crítica de onFinish de animaciones cancelables — o se
     congela el movimiento antes, o se programa con timer.
+- **✅ Verificación de la aldea + vestido (pedido de Charly tras no
+  encontrarla):** la aldea SIEMPRE existió y está bien colocada
+  (taberna 47,60 · hogares 48,48/36,58 · pozo 42,53 — cuadrante +X/+Z,
+  a ~76u del spawn: la niebla funde a 60u y no se ve hasta acercarse).
+  El bug real era el MOLINO: pivote del GLB en y=-0.5 × escala 5 =
+  2.5u enterrado → `162ff06` ancla por Box3 (mínimo real del modelo
+  escalado sobre el pad; vale para cualquier pivote). Vestido de aldea
+  (`f490b97` assets CC0: 6 props hexagon + fence/lantern/cart del
+  Kenney Fantasy Town Kit 2.0, LICENSE.md nuevo · `17978e6`
+  villageDressing.js puro TDD 10 tests: anillo de cerca tangente
+  PLAZA_RADIUS 14.5 con 2 entradas, caminos pozo→casas y pozo→meseta
+  (termina r=51), faroles/clutter en marco puerta con invariante
+  nada-dentro-del-círculo-de-casa — cazó 2 barriles incrustados ·
+  `0445e95` render: anclaje Box3, colisión cerca/farol/bultos, caminos
+  como cintas que siguen el relieve por vértice, placita vetada a los
+  árboles del anillo). **NPCs estáticos: DESCARTADO** — ni el hexagon
+  FREE ni el Fantasy Town traen personajes; reutilizar los avatares
+  KayKit como aldeanos confundiría (son los jugables) y animarlos no es
+  "barato" — anotado como idea futura si se compra el pack EXTRA.
 - **🚦 Paso 6 = CHECKPOINT FINAL de Charly, PENDIENTE (re-playtest)**:
   `npm run dev:debug` — re-verificar los 2 bugs arreglados (perseguir
   cuesta arriba: jefe y círculo pisan el terreno; caer moviéndote en
