@@ -118,6 +118,8 @@ export default class FreeBattleSystem {
     this.duels.set(bossData.id, entry);
     this.ui.addDuelRow(bossData, entry.state);
 
+    // Crujido de huesos: un esqueleto más se suma a la cacería
+    this.game.sounds?.play('aggro');
     // Provocación de entrada como sabor, sin bloquear su ciclo
     npc.playBattleClip(CLIPS.taunt.name, {
       fallbackName: CLIPS.taunt.fallbackName,
@@ -241,6 +243,8 @@ export default class FreeBattleSystem {
     entry.state = duelStartTelegraph(prev);
     if (entry.state === prev) return;
     entry.ready = false;
+    // Amenaza metálica corta = "muévete YA": refuerza la mecánica central
+    this.game.sounds?.play('telegraph');
     entry.zone.material.color.setHex(ZONE_DANGER_COLOR);
     entry.zone.visible = true;
     this.ui.updateDuelRow(entry.state);
@@ -271,6 +275,7 @@ export default class FreeBattleSystem {
 
     if (inDanger) {
       entry.zone.visible = false;
+      this.game.sounds?.play('bossHit');
       this.session = sessionTakeHit(this.session);
       this.ui.updatePlayer(this.session);
       player.playBattleClip(CLIPS.hit.name, {
@@ -331,6 +336,8 @@ export default class FreeBattleSystem {
     const afterSwing = registerAttack(this.session, performance.now());
     if (afterSwing === this.session) return; // cooldown pendiente
     this.session = afterSwing;
+    // El swing SIEMPRE suena (corte de aire); el impacto se suma abajo
+    this.game.sounds?.play('swing');
 
     const entry = this.duels.get(targetId);
     const prev = entry.state;
@@ -359,6 +366,7 @@ export default class FreeBattleSystem {
 
     const ko = entry.state.bossPhase === 'down';
     const strong = ko || damage > 1;
+    this.game.sounds?.play(strong ? 'playerHitHeavy' : 'playerHit');
     this.game.camera.punchZoom(strong ? 0.82 : 0.92, strong ? 0.45 : 0.25);
     this.game.camera.shake(strong ? 0.14 : 0.07, strong ? 0.4 : 0.22);
     this.ui.showEvent(entry.state);
@@ -383,12 +391,14 @@ export default class FreeBattleSystem {
   onDuelKO(entry) {
     this.clearDuelTimers(entry);
     entry.zone.visible = false;
+    this.game.sounds?.play('bossKO'); // huesos secos contra el suelo
     this.game.camera.punchZoom(0.7, 0.8);
     entry.npc.playBattleClip(CLIPS.bossDeath.name, {
       fallbackName: CLIPS.bossDeath.fallbackName,
       returnToIdle: false,
       onFinish: () => {
         entry.koTimer = setTimeout(() => {
+          this.game.sounds?.play('awaken'); // crujido: se está levantando
           entry.npc.playBattleClip(CLIPS.bossAwaken.name, {
             fallbackName: CLIPS.bossAwaken.fallbackName,
             onFinish: () => {
@@ -399,6 +409,9 @@ export default class FreeBattleSystem {
               );
               this.releaseDuel(entry);
               if (this.duels.size === 0 && this.session) {
+                // Jingle corto: llega tras el Awaken, lejos del impacto
+                // del KO (~3s antes) — no se pisan (nota de Charly)
+                this.game.sounds?.play('cleared');
                 this.ui.showOutcome('cleared');
                 this.endTimer = setTimeout(() => this.endSession(), OUTCOME_MS);
               }
@@ -436,6 +449,8 @@ export default class FreeBattleSystem {
       fallbackName: CLIPS.playerKnockdown.fallbackName,
       returnToIdle: false, // tendido hasta que pulses el botón
       onFinish: () => {
+        // Jingle de derrota CON la pantalla (el golpe sonó ~2s antes)
+        this.game.sounds?.play('playerDown');
         this.endScreen?.show({
           title: '💫 Te han tumbado',
           message:
@@ -450,6 +465,7 @@ export default class FreeBattleSystem {
   /** Botón de la derrota: el jugador se levanta donde cayó, la cacería se
    *  disuelve (duelos liberados) y el control de movimiento vuelve. */
   recoverFromKnockout() {
+    this.game.sounds?.play('uiClick');
     this.endScreen?.hide();
     this.world.player.resetToIdle();
     this.endSession();
