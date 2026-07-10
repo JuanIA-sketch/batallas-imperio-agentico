@@ -69,7 +69,7 @@ const ZONE_OPENING_COLOR = 0x46e07a;
  * Jamás se llama a defeatBoss/saveDefeated/loseLife, con 1 o con 10 jefes.
  */
 export default class FreeBattleSystem {
-  constructor({ world, ui = null, endScreen = null }) {
+  constructor({ world, ui = null, endScreen = null, terrainHeight = null }) {
     this.world = world;
     this.game = world.game;
     // ui inyectable: el test de ciclo de vida corre headless (sin DOM)
@@ -77,6 +77,10 @@ export default class FreeBattleSystem {
     // Pantalla final COMPARTIDA con el modo educativo (EndScreenUI),
     // inyectada desde World — importar Hud arrastraría gameProgress.
     this.endScreen = endScreen;
+    // Altura del terreno INYECTADA (Expansión del mundo): la persecución
+    // puede salir de la meseta y el jefe debe pisar las colinas como el
+    // jugador — chaseStep sigue siendo XZ puro, la Y se muestrea aquí.
+    this.terrainHeight = terrainHeight ?? (() => 0);
     this.session = null;
     this.duels = new Map(); // bossId → { state, npc, zone, home, timers… }
     this.aggroBlockedUntil = new Map(); // bossId → fin de su calma post-KO
@@ -134,7 +138,11 @@ export default class FreeBattleSystem {
     const zone = new THREE.Mesh(geometry, material);
     zone.rotation.x = -Math.PI / 2;
     zone.scale.setScalar(npc.scaleFactor);
-    zone.position.set(npc.model.position.x, 0.03, npc.model.position.z);
+    zone.position.set(
+      npc.model.position.x,
+      this.terrainHeight(npc.model.position.x, npc.model.position.z) + 0.03,
+      npc.model.position.z,
+    );
     zone.visible = false;
     this.game.scene.add(zone);
     return zone;
@@ -199,6 +207,9 @@ export default class FreeBattleSystem {
           next.x !== npc.model.position.x || next.z !== npc.model.position.z;
         npc.model.position.x = next.x;
         npc.model.position.z = next.z;
+        // El jefe pisa el relieve igual que el jugador (regresión: en las
+        // colinas del anillo se quedaba a la altura de su puesto)
+        npc.model.position.y = this.terrainHeight(next.x, next.z);
         npc.setMoving(moving);
 
         const dist = distanceXZ(npc.model.position, playerPos) / scale;
@@ -211,9 +222,11 @@ export default class FreeBattleSystem {
       }
 
       // El círculo de peligro viaja con su jefe (persecución y knockback)
+      // y se asienta sobre el terreno: en ladera, clavado en y=0 quedaba
+      // enterrado e ilegible.
       entry.zone.position.set(
         npc.model.position.x,
-        0.03,
+        this.terrainHeight(npc.model.position.x, npc.model.position.z) + 0.03,
         npc.model.position.z,
       );
     }
@@ -438,6 +451,9 @@ export default class FreeBattleSystem {
     this.clearDuelTimers(entry);
     entry.npc.setMoving(false);
     entry.npc.model.position.x = entry.home.x;
+    // La Y del puesto se recalcula del terreno (no se guarda): así vale
+    // igual para puestos en meseta (0) que en ladera.
+    entry.npc.model.position.y = this.terrainHeight(entry.home.x, entry.home.z);
     entry.npc.model.position.z = entry.home.z;
     this.disposeZone(entry);
     this.ui.removeDuelRow(entry.state.bossId);

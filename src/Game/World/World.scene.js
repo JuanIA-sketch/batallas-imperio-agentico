@@ -120,10 +120,13 @@ export default class World {
       hud: this.hud,
       summary: this.summary,
     });
-    // Modo Batalla Libre: duelo arcade aislado del progreso (tecla F)
+    // Modo Batalla Libre: duelo arcade aislado del progreso (tecla F).
+    // terrainHeight inyectado: la persecución sale de la meseta y los
+    // jefes deben pisar las colinas (regresión del playtest de Expansión).
     this.freeBattleSystem = new FreeBattleSystem({
       world: this,
       endScreen: this.endScreen,
+      terrainHeight: this.terrainHeight,
     });
     this._prevE = false;
     this._prevF = false;
