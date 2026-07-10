@@ -313,35 +313,48 @@ arrastre del leash 40+9=49). TDD en toda lógica pura, un commit + verde
 por paso.
 
 - **✅ Paso 1** (`8881d89`): `Logic/terrain.js` puro, 7 tests red→green —
-  `createTerrainHeight({seed, terraced})`: meseta EXACTA y=0 r≤50, blend
-  50→60, colinas value-noise sembrado 60→95 (amplitud 7, caminable),
-  risco perimetral 95→105 (RIM_HEIGHT 30, muro natural). `terraced`
-  cuantiza colinas en escalones de `TERRACE_STEP 1.4`.
-- **✅ Paso 2** (`2e07caf`): `Terrain.class` (malla 210×210, ~1 vért/u,
-  un draw call) desplazada por la MISMA función que muestrean Player
-  (`position.y` cada frame, también quieto) y cámara (clamp
-  `terrainClearance 0.35` tras OrbitControls) — geometría y pisada no
-  pueden desincronizarse. Sustituyó a `Floor.class` (borrado)
-  conservando la textura procedural Verano dorado (repeat 25). La
-  meseta es idéntica al plano viejo: batallas/props/jefes sin cambios.
-- **🚦 CHECKPOINT (Charly, AHORA)**: `TerrainPreview` TEMPORAL — teclas
-  **1** (colinas suaves) / **2** (terrazas A Short Hike). Al elegir:
-  hornear el modo en World, borrar la carpeta TerrainPreview y recién
-  entonces seguir.
-- **⏭️ Paso 3**: clamp radial de movimiento (~r=95, puro TDD) — el risco
-  es visual, el clamp es la garantía. **Paso 4**: scatter del anillo de
-  exploración (annulus 55-92 con `minDistOrigin`, props con y del
-  terreno, 2ª semilla; InstancedMesh solo si el playtest de FPS lo
-  pide). **Paso 5**: casas — Kenney Fantasy Town Kit (auditar CC0 contra
-  License.txt Y medir paleta en el binario antes de integrar, puede
-  necesitar re-tinte como el Nature Kit); `Logic/housePlacement.js` puro
-  TDD (aldea 3-5 + 2-3 sueltas en anillo 60-90, pads planos integrados
-  en terrainHeight); colisión reutilizando `pushOutOfObstacles`.
-  **Paso 6**: playtest integrado + rendimiento (checkpoint final de
-  Charly: dev:debug, agro múltiple en meseta, paseo por colinas).
-- Riesgos anotados: costura visual del blend 50→60 (ajustar a ojo en el
-  checkpoint), textura estirada en pendientes (triplanar solo si se
-  nota), jefes en persecución atraviesan props (aceptado por ahora).
+  `createTerrainHeight({seed, terraced, pads})`: meseta EXACTA y=0 r≤50,
+  blend 50→60, colinas value-noise sembrado 60→95 (amplitud 7,
+  caminable), risco perimetral 95→105 (RIM_HEIGHT 30, muro natural).
+- **✅ Paso 2** (`2e07caf` + horneado en `91e2454`): `Terrain.class`
+  (malla 210×210, ~1 vért/u, un draw call) desplazada por la MISMA
+  función que muestrean Player (`position.y` cada frame, también
+  quieto) y cámara (clamp `terrainClearance 0.35` tras OrbitControls).
+  Sustituyó a `Floor.class`. **Checkpoint resuelto: Charly eligió
+  COLINAS SUAVES** (el flag `terraced` queda por si el arte pivota);
+  TerrainPreview borrado.
+- **✅ Fix de exposición** (`91e2454`, pedido de Charly con captura): la
+  escena se veía lavada/desaturada. Causa medida: `toneMappingExposure
+  1.75` del template (escena nocturna) × sol 12 × envMap 2.0. Ajuste:
+  exposure 1.15, sol 6.5, fill 0.5, rim 0.85, envMap 1.2, exponente del
+  cielo 0.7→0.55 (el azul baja al encuadre de la chase cam), manchas
+  del pasto alpha 0.35-0.7. Sin bloom/post-procesado (verificado).
+  PENDIENTE de confirmación visual de Charly en el playtest.
+- **✅ Paso 3** (`67be7f1`): `clampToRadius` puro (4 tests) — límite duro
+  del mundo en `WORLD_LIMIT_RADIUS 97` (base del risco), aplicado en
+  Player tras los obstáculos.
+- **✅ Paso 4** (`6bef4d4`): 2º pase de `scatterProps` — 40 props en el
+  anillo 55-92 pisando colinas vía terrainHeight (hundidos 0.15), mismo
+  rng DESPUÉS de la meseta (layout interior intacto).
+- **✅ Paso 5** (`4848179`): casas. El Kenney Fantasy Town Kit resultó
+  100% modular (solo muros/techos) → **KayKit Medieval Hexagon FREE**
+  (CC0 verificado, mismo autor que avatares/jefes, atlas cálido 15 KB —
+  sin re-tinte). `housePlacement.js` puro (5 tests): aldea NE en ∠0.9
+  (taberna r=76, hogares A/B r=68, pozo r=67) + molino ∠3.6 r=82 +
+  hogar ∠5.2 r=74; invariantes: anillo 60-90, pads sin solape,
+  determinismo. `terrain.js` ganó pads (3 tests): cimiento plano EXACTO
+  con blend 4u. `Houses.class` (escala ×3.5-5, colisión de círculo
+  menor que el pad = patio caminable); árboles del anillo esquivan
+  pad+blend. Exteriores decorativos, SIN interior (alcance de Charly).
+- **🚦 Paso 6 = CHECKPOINT FINAL de Charly, PENDIENTE**: playtest
+  integrado + rendimiento (`npm run dev:debug`): agro múltiple en la
+  meseta, paseo por colinas/aldea/molino, verificar el fix de
+  exposición (verde vivo con contraste), la costura del blend 50→60,
+  la textura en pendientes y los FPS con los Quaternius del anillo.
+- Riesgos vivos: costura visual del blend (ajuste a ojo si molesta),
+  textura estirada en laderas (triplanar solo si se nota), jefes en
+  persecución atraviesan props (aceptado), oclusión cámara-colina
+  (raycast solo si el playtest lo pide).
 
 **⏭️ Pendientes de Fase 5 tras la expansión (o en paralelo si Charly
 prioriza): playtest de rendimiento (`npm run dev:debug` → F → agroar
