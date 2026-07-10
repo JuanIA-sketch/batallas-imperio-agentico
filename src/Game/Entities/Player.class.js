@@ -7,6 +7,7 @@ import {
   isSprinting,
   resolveMovementState,
 } from '../Logic/movement.js';
+import { pushOutOfObstacles } from '../Logic/collision.js';
 import AVATARS from '../../content/avatars.json';
 import { playOneShot, crossFadeToLoop } from '../Utils/animator.js';
 
@@ -32,7 +33,15 @@ export default class Player {
     this.setModelInstance();
     this.setAnimation();
 
+    // Obstáculos sólidos del mundo (los inyecta World tras crear Scenery:
+    // el Player nace antes que la escenografía).
+    this.obstacles = [];
+
     this.game.camera.setFollowTarget(this.player);
+  }
+
+  setObstacles(obstacles) {
+    this.obstacles = obstacles;
   }
 
   setModelInstance() {
@@ -166,8 +175,11 @@ export default class Player {
         SPEEDS[state],
         delta,
       );
-      this.player.position.x = next.x;
-      this.player.position.z = next.z;
+      // Árboles y rocas son sólidos: el empuje radial hace resbalar por
+      // el contorno en vez de frenar en seco.
+      const resolved = pushOutOfObstacles(next, this.obstacles);
+      this.player.position.x = resolved.x;
+      this.player.position.z = resolved.z;
       this.player.rotation.y = computeFacingAngle(dir);
     }
     this.setAnimationState(state);
