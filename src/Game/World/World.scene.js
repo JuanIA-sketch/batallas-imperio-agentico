@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import Game from '../Game.class';
 import Terrain from './Components/Terrain/Terrain.class';
 import Houses from './Components/Houses/Houses.class';
+import VillageDressing from './Components/Houses/VillageDressing.class';
+import { PLAZA_RADIUS } from '../Logic/villageDressing.js';
 import Sky, { SKY_HORIZON_COLOR } from './Components/Sky/Sky.class';
 import { createTerrainHeight, PAD_BLEND } from '../Logic/terrain.js';
 import { computeHousePlacements, housePads } from '../Logic/housePlacement.js';
@@ -60,21 +62,29 @@ export default class World {
     // Escenografía tras setBosses: necesita las posiciones/escala de los
     // jefes para despejar sus áreas de batalla (y antes de Lighting, que
     // aplica el envMap a todo lo que ya esté en escena).
-    // Los árboles del anillo esquivan los cimientos (pad + su blend)
+    // Los árboles del anillo esquivan los cimientos (pad + su blend) y
+    // la placita cercada completa (que ningún árbol nazca entre cercas)
+    const well = this.housePlacements.find((p) => p.assetId === 'kaykitWell');
     this.scenery = new Scenery(
       this.bossPositions,
       this.bossScaleById,
       this.terrainHeight,
-      housePads(this.housePlacements).map((pad) => ({
-        ...pad,
-        radius: pad.radius + PAD_BLEND,
-      })),
+      [
+        ...housePads(this.housePlacements).map((pad) => ({
+          ...pad,
+          radius: pad.radius + PAD_BLEND,
+        })),
+        { x: well.x, z: well.z, radius: PLAZA_RADIUS + 1.5 },
+      ],
     );
     this.houses = new Houses(this.terrainHeight);
-    // Árboles, rocas y casas son sólidos: el Player resuelve estos círculos
+    this.dressing = new VillageDressing(this.terrainHeight);
+    // Árboles, rocas, casas, cercas y faroles son sólidos: el Player
+    // resuelve todos estos círculos
     this.player.setObstacles([
       ...this.scenery.obstacles,
       ...this.houses.obstacles,
+      ...this.dressing.obstacles,
     ]);
 
     this.lighting = new Lighting({ helperEnabled: false });
