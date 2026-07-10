@@ -272,27 +272,46 @@ corrige la paleta):
   `environmentMap` cubemap viene del repo del template (Apache-2.0 →
   cubierto); documentarlo en créditos.
 
-**❌ PENDIENTE — corrección de dirección de arte (playtest de Charly,
-capturas contra las referencias del brief):** la paleta elegida (cielo
-crepuscular índigo/púrpura, suelo verde oscuro/musgo, árboles azul-teal
-fríos) NO coincide con la referencia original del brief — low-poly
-estilo *A Short Hike*: **día, cálido, colorido, saturado**. Hay que
-rehacer la paleta hacia un ambiente diurno y vibrante SIN rehacer la
-arquitectura (skydome, textura procedural, dispersión): son constantes
-de color + probablemente ajuste de iluminación (Lighting usa
-directionales 0x777777 — tono/intensidad entran en la corrección).
+**✅ Corrección de paleta HECHA — "Verano dorado" elegida y horneada**
+(`3f8f716` preview 3 paletas · `1e2730a` horneado): Charly comparó en
+vivo 3 candidatas diurnas (toggle 1/2/3) y eligió la 2. Valores finales:
+cielo `0x3f8ccc`/`0xffe9b3` (cénit/horizonte = niebla), pradera
+oliva-lima (`#8cbb52` + manchas), sol ámbar `0xffe0a3` int 12 en
+(3, 3.5, −2) + fill azulado `0xd9e8ff` 0.7 + rim dorado `0xffd28f` 1.2.
+El preview temporal se borró tras hornear. Método validado: presentar
+opciones conmutables ANTES de comprometerse — repetido con los árboles.
 
-**🚨 REGLA PARA LA PRÓXIMA SESIÓN**: mostrar a Charly **2-3 combinaciones
-de cielo+suelo+iluminación** (capturas o toggles en vivo) y que ÉL elija
-ANTES de comprometerse a una sola — ya se falló una vez adivinando la
-paleta sin confirmar primero. No repetir.
+**🔶 EN CURSO — elección de modelo de árbol (comparador montado, FALTA
+la elección de Charly)** (`89f6bb1`): con la paleta cálida los árboles
+seguían teal → **la inspección directa de los GLB confirmó que el color
+está HORNEADO en los materiales**: TODO el Kenney Nature Kit trae
+follaje `leafsGreen #70e6d6` (menta) y tronco `woodBark #f2be9e`
+(salmón). No era la luz. Además Charly pidió cambio de FORMA: copa
+redondeada/orgánica, no conos. Montado:
 
-**⏭️ Después de la corrección de arte + playtest de rendimiento
-(`npm run dev:debug` → F → agroar varios jefes): Paso 2 (audio CC0) →
+- `Scenery` refactorizada: rocas fijas + huecos de árbol reconstruibles
+  (`setTreeSet`, mismo consumo de rng → mismo layout) con re-tinte de
+  materiales POR NOMBRE clonando el material (CC0 permite modificar).
+- 3 sets candidatos (`TreePreview/treeSets.js`), teclas **1/2/3** fuera
+  de batalla: (1) Kenney tree_detailed/fat/oak re-teñidos
+  oliva/lima/esmeralda + tronco café; (2) Quaternius CommonTree 1-3
+  (**Stylized Nature MegaKit** Standard, CC0 verificado contra su
+  License.txt, hojas oliva y corteza café de fábrica; gltf→glb
+  autocontenido con gltf-pipeline, texturas 256²/normales 64², ~0.5 MB
+  c/u, `baseScale ~0.5` porque miden 7-9 u de alto); (3) bosque mixto.
+- `TreePreview` es TEMPORAL: al elegir, hornear el set ganador como
+  constante de Scenery, borrar la carpeta y limpiar de assets.js/disco
+  los modelos que pierdan (tree_default/pineTallA/simple ya no los usa
+  nadie si no gana un set que los incluya — hoy ninguno los incluye).
+
+**⏭️ Tras la elección de árboles + playtest de rendimiento
+(`npm run dev:debug` → F → agroar varios jefes; ojo: los Quaternius
+tienen bastantes más vértices que los Kenney): Paso 2 (audio CC0) →
 3 (pantallas/identidad: título "Batallas del Imperio Agéntico" en
 index.html, favicon propio, créditos) → 4 (NOTICE + credits.json
-validado) → 5 (build + deploy JUNTOS, push solo con confirmación
-explícita de Charly comando a comando).**
+validado — incluir Kenney Nature Kit, Quaternius MegaKit y el cubemap
+Apache-2.0 del template) → 5 (build + deploy JUNTOS, push solo con
+confirmación explícita de Charly comando a comando).**
 
 ---
 
