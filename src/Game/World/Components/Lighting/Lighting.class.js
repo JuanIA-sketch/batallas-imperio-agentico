@@ -13,9 +13,12 @@ export default class Lighting {
   }
 
   setThreeDirectionalLights() {
-    // Key light: primary, bright, casts strong shadows
-    this.keyLight = new THREE.DirectionalLight(0x777777, 10, 0, 2);
-    this.keyLight.position.set(2, 2, -1);
+    // Paleta "Verano dorado" (elección de Charly, Fase 5.1): sol ámbar
+    // algo bajo que tiñe todo cálido, relleno azulado (rebote de cielo,
+    // evita sombras negras muertas) y rim dorado.
+    // Key light: el sol — primaria, cálida, proyecta las sombras
+    this.keyLight = new THREE.DirectionalLight(0xffe0a3, 12, 0, 2);
+    this.keyLight.position.set(3, 3.5, -2);
     this.keyLight.castShadow = true;
     this.keyLight.shadow.mapSize.set(512, 512);
     this.keyLight.shadow.radius = 2;
@@ -31,13 +34,13 @@ export default class Lighting {
 
     this.scene.add(this.keyLight);
 
-    // Fill light: softer, reduces shadows
-    this.fillLight = new THREE.DirectionalLight(0x777777, 0.7, 0, 2);
+    // Fill light: rebote azulado del cielo, suaviza las sombras
+    this.fillLight = new THREE.DirectionalLight(0xd9e8ff, 0.7, 0, 2);
     this.fillLight.position.set(0, 1.0, 2);
     this.scene.add(this.fillLight);
 
-    // Back (rim) light: highlights edges
-    this.backLight = new THREE.DirectionalLight(0x777777, 1.0, 0, 2);
+    // Back (rim) light: contraluz dorado, recorta las siluetas
+    this.backLight = new THREE.DirectionalLight(0xffd28f, 1.2, 0, 2);
     this.backLight.position.set(-2, 2, -2);
     this.scene.add(this.backLight);
 
@@ -46,24 +49,6 @@ export default class Lighting {
       this.scene.add(new THREE.DirectionalLightHelper(this.fillLight, 0.5));
       this.scene.add(new THREE.DirectionalLightHelper(this.backLight, 0.5));
     }
-  }
-
-  /**
-   * Recolorea las tres direccionales en vivo (preview de arte, Fase 5).
-   * `key.position` mueve el sol (más alto = mediodía, más bajo = tarde);
-   * la cámara de sombras no depende de la posición normalizada, así que
-   * el cambio es seguro.
-   */
-  setPalette({ key, fill, back }) {
-    this.keyLight.color.set(key.color);
-    this.keyLight.intensity = key.intensity;
-    if (key.position) {
-      this.keyLight.position.set(...key.position);
-    }
-    this.fillLight.color.set(fill.color);
-    this.fillLight.intensity = fill.intensity;
-    this.backLight.color.set(back.color);
-    this.backLight.intensity = back.intensity;
   }
 
   setEnvironmentMapInstance() {

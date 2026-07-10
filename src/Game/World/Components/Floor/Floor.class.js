@@ -4,27 +4,27 @@ import Game from '../../../Game.class';
 /**
  * Suelo del mundo: plano 100×100 en y=0 (el movimiento y las batallas lo
  * asumen — NO cambiar la geometría) con textura PROCEDURAL de pradera
- * nocturna: manchas suaves de tonos musgo sobre base oscura, generada en
- * un canvas al vuelo. Cero assets externos = cero riesgo de licencia, y
- * el tono oscuro conserva la legibilidad del UI blanco y las etiquetas.
+ * de verano: manchas suaves oliva-lima sobre base de césped vivo,
+ * generada en un canvas al vuelo. Cero assets externos = cero riesgo de
+ * licencia. Paleta "Verano dorado" (elección de Charly, Fase 5.1).
  */
 
 const GRID_SIZE = 100;
 const TEXTURE_SIZE = 256;
 const TEXTURE_REPEAT = 12;
 
-// Paleta de pradera crepuscular: base + manchas (sutiles, mismo valor).
-// Es el punto de partida; ArtPreview la sustituye en vivo vía setPalette.
-const BASE_COLOR = '#26332a';
-const BLOTCH_COLORS = ['#213028', '#2c3b2f', '#2a382c', '#31402f', '#243426'];
+// Pradera "Verano dorado" (paleta elegida por Charly, Fase 5.1): hierba
+// oliva-lima vibrante, manchas del mismo valor para no ensuciar la lectura.
+const BASE_COLOR = '#8cbb52';
+const BLOTCH_COLORS = ['#7fae45', '#98c75e', '#90bf54', '#a3d06a', '#84b34c'];
 
-function makeGroundTexture(base = BASE_COLOR, blotches = BLOTCH_COLORS) {
+function makeGroundTexture() {
   const canvas = document.createElement('canvas');
   canvas.width = TEXTURE_SIZE;
   canvas.height = TEXTURE_SIZE;
   const ctx = canvas.getContext('2d');
 
-  ctx.fillStyle = base;
+  ctx.fillStyle = BASE_COLOR;
   ctx.fillRect(0, 0, TEXTURE_SIZE, TEXTURE_SIZE);
 
   // Manchas orgánicas translúcidas; se dibujan también desplazadas ±size
@@ -33,7 +33,7 @@ function makeGroundTexture(base = BASE_COLOR, blotches = BLOTCH_COLORS) {
     const x = Math.random() * TEXTURE_SIZE;
     const y = Math.random() * TEXTURE_SIZE;
     const r = 4 + Math.random() * 18;
-    ctx.fillStyle = blotches[i % blotches.length];
+    ctx.fillStyle = BLOTCH_COLORS[i % BLOTCH_COLORS.length];
     ctx.globalAlpha = 0.25 + Math.random() * 0.3;
     for (const dx of [-TEXTURE_SIZE, 0, TEXTURE_SIZE]) {
       for (const dy of [-TEXTURE_SIZE, 0, TEXTURE_SIZE]) {
@@ -75,13 +75,5 @@ export default class Floor {
     this.floorMesh.receiveShadow = true;
 
     this.scene.add(this.floorMesh);
-  }
-
-  /** Regenera la textura procedural con otra paleta (preview Fase 5). */
-  setPalette({ base, blotches }) {
-    const previous = this.floorMaterial.map;
-    this.floorMaterial.map = makeGroundTexture(base, blotches);
-    this.floorMaterial.needsUpdate = true;
-    if (previous) previous.dispose();
   }
 }

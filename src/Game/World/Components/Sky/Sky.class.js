@@ -2,9 +2,11 @@ import * as THREE from 'three';
 import Game from '../../../Game.class';
 
 /**
- * Cielo procedural: skydome con gradiente vertical (cénit índigo →
- * horizonte púrpura crepuscular). Cero assets externos = cero riesgo de
- * licencia, y coherente con el low-poly plano del juego.
+ * Cielo procedural: skydome con gradiente vertical (cénit azul de verano →
+ * horizonte cremoso dorado). Paleta "Verano dorado", elegida por Charly
+ * entre 3 candidatas diurnas en el preview de Fase 5.1 (referencia del
+ * brief: A Short Hike — día cálido y saturado). Cero assets externos =
+ * cero riesgo de licencia, y coherente con el low-poly plano del juego.
  *
  * El COLOR del horizonte debe coincidir con el color de la niebla (lo
  * fija World): así el suelo lejano se funde en el cielo sin costura.
@@ -12,8 +14,8 @@ import Game from '../../../Game.class';
  * depthWrite:false para que la niebla no lo coma ni tape nada.
  */
 
-export const SKY_TOP_COLOR = 0x1c1a2e; // índigo profundo (cénit)
-export const SKY_HORIZON_COLOR = 0x4a3d6b; // púrpura crepuscular (= niebla)
+export const SKY_TOP_COLOR = 0x3f8ccc; // azul de verano (cénit)
+export const SKY_HORIZON_COLOR = 0xffe9b3; // crema dorada (= niebla)
 
 const SKY_RADIUS = 90;
 
@@ -59,17 +61,6 @@ export default class Sky {
     // Se dibuja primero y nunca tapa: el resto de la escena va encima
     this.dome.renderOrder = -1;
     this.game.scene.add(this.dome);
-  }
-
-  /**
-   * Recolorea el gradiente en vivo (preview de dirección de arte, Fase 5).
-   * Quien llame debe recolorear también la niebla con `horizon` para
-   * conservar la fusión suelo-cielo sin costura.
-   */
-  setPalette({ top, horizon }) {
-    const uniforms = this.dome.material.uniforms;
-    uniforms.topColor.value.set(top);
-    uniforms.bottomColor.value.set(horizon);
   }
 
   /** El domo sigue a la cámara: nadie llega jamás al "borde del cielo". */
