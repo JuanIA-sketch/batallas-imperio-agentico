@@ -238,15 +238,79 @@ Fase 3: el contenido cambió, no la estructura de tests).
 
 # 🔶 Fase 5: Pulido y publicación — EN CURSO
 
-Mini-plan aprobado por Charly (orden 1→5): ambiente visual → audio CC0
-(Kenney: Impact/Interface/RPG Audio/Music Jingles; **sin BGM por ahora**,
-decisión de Charly) → pantallas/identidad → NOTICE/licencias (con
-`credits.json` + validador TDD) → build final y **deploy con checkpoint
-obligatorio** (primera fase donde aplica la regla de oro: el repo AÚN no
-tiene remoto).
+## 📌 ESTADO ACTUAL (dictado por Charly al cierre de sesión, 10-jul-2026)
 
-**🔶 Paso 1 — ambiente visual: ARQUITECTURA HECHA, DIRECCIÓN DE ARTE POR
-CORREGIR** (`359f4c5` scatter · `dc86469` ambiente):
+**✅ COMPLETADO y confirmado en playtest:**
+
+- **Ambiente visual**: paleta "Verano dorado" horneada (cielo
+  `0x3f8ccc`/`0xffe9b3`, pradera oliva-lima, sol ámbar 6.5 + exposición
+  corregida a 1.15), árboles "Bosque mixto" (Quaternius CommonTree 1/3 +
+  Kenney tree_fat re-teñido), colisión de props.
+- **Expansión del Mundo (los 6 pasos)**: terreno con colinas (meseta de
+  combate EXACTA y=0 hasta r=50, colinas 60-95, risco perimetral, clamp
+  radial r=97), aldea (taberna/2 hogares/pozo + cercas/faroles/clutter/
+  caminos), molino y hogar sueltos, estanque con nenúfares, **niebla
+  dinámica de dos radios** (60 en meseta — revelación de jefes intacta —
+  / 150 en exploración), velocidades +30% (andar 3.2 / correr 6.5).
+  Bugs del playtest resueltos con regresión TDD: jefes pisan el relieve
+  (`e9a1e81`), pantalla de derrota garantizada en Batalla Libre
+  (`843b4b8`), molino desenterrado por anclaje Box3 (`162ff06`).
+- **Audio CC0 (arquitectura y cableado)**: 4 packs Kenney verificados,
+  `SoundBoard` + `soundMap.js` (solo datos) + `pickVariant` (TDD),
+  mapeo completo cableado en modo educativo Y Batalla Libre, jerarquía
+  sonora y anti-pisado de jingles. Sin BGM ni ambiente continuo.
+
+**🚨 PENDIENTE #1 — PRIORITARIO, retomar ANTES que nada (bug bloqueante
+sin confirmar resuelto):** al perder las 3 vidas arcade en el MODO
+EDUCATIVO (reto de preguntas), no aparece la pantalla de reinicio y el
+personaje queda congelado sin control. Se sospecha el mismo patrón del
+bug ya resuelto en Batalla Libre (three.js nunca dispara 'finished' en
+una animación desvanecida por crossfade → el onFinish que muestra la
+pantalla no llega; ver lección en `843b4b8` y
+`tests/knockdownInHills.test.js`), pero NUNCA se confirmó ni investigó
+— la sesión se desvió al audio. Puntos de entrada para investigar:
+`BattleSystem.onDefeat()` (cadena Hit_A→Death_A del player y su
+onFinish → `hud.showEndScreen`), y OJO con una diferencia clave: en el
+educativo el movimiento SÍ está congelado (battleActive sin
+freeBattleActive), así que la cancelación por WASD del bug anterior NO
+aplica — puede ser una causa distinta con el mismo síntoma.
+Reproducción: fallar preguntas hasta agotar las 3 vidas.
+
+**🔶 PENDIENTE #2 — dos sonidos a reemplazar (escucha de Charly):** el
+golpe de ataque en combate (no se siente "pegado" ni épico) y el banner
+de encuentro (debe sonar más "de batalla, épico"). Método acordado: el
+MISMO comparador en vivo con toggle de teclas que funcionó con paletas
+y árboles — 2-3 candidatos por sonido, de los packs CC0 ya licenciados
+si calzan (los 4 zips completos viven en el scratchpad de la sesión;
+re-descargar de kenney.nl si no).
+
+**🔶 PENDIENTE #3 — resto de la Fase 5 original:** pantallas
+finales/créditos e identidad (título "Batallas del Imperio Agéntico" en
+index.html, favicon propio) → NOTICE/licencias (credits.json + validador
+TDD; incluir Nature Kit, Quaternius MegaKit, KayKit Medieval Hexagon,
+Fantasy Town Kit, 4 packs de audio Kenney y el cubemap Apache-2.0 del
+template) → build final y **deploy con confirmación explícita de Charly
+en CADA paso que toque remoto** (regla de oro; el repo AÚN no tiene
+remoto configurado).
+
+**⛔ DIFERIDO EXPLÍCITAMENTE — NO tocar aún:** sistema de login +
+progreso + ranking comunitario. Alcance ya definido (jefes derrotados
+en modo educativo + % de preguntas correctas por jefe/tema + progreso
+en Batalla Libre como entrenamiento), pero es un proyecto APARTE que se
+diseñará en sesión dedicada DESPUÉS de terminar y publicar esta fase.
+
+---
+
+Mini-plan original aprobado por Charly (orden 1→5): ambiente visual →
+audio CC0 (Kenney: Impact/Interface/RPG Audio/Music Jingles; **sin BGM
+por ahora**, decisión de Charly) → pantallas/identidad →
+NOTICE/licencias (con `credits.json` + validador TDD) → build final y
+**deploy con checkpoint obligatorio**.
+
+### Historial detallado de la fase (cronológico)
+
+**Paso 1 — ambiente visual, arquitectura base**
+(`359f4c5` scatter · `dc86469` ambiente):
 
 Lo hecho técnicamente (esto NO se rehace, es la base sobre la que se
 corrige la paleta):
@@ -434,14 +498,11 @@ stubs headless intactos). Detalle: RPG Audio no trae "swish" — el
 swing rota knifeSlice/knifeSlice2. El avatar suena al nacer el juego
 (su click es anterior al AudioManager).
 
-**⏭️ Pendientes de Fase 5: escucha de audio de Charly (ajustes en
-soundMap.js) + re-playtest paso 6 de la Expansión → Paso 3
-(pantallas/identidad: título "Batallas del Imperio Agéntico" en
-index.html, favicon propio, créditos) → 4 (NOTICE + credits.json
-validado — incluir Nature Kit, Quaternius MegaKit, KayKit Medieval
-Hexagon, Fantasy Town Kit, los 4 packs de audio Kenney y el cubemap
-Apache-2.0 del template) → 5 (build + deploy JUNTOS, push solo con
-confirmación explícita de Charly comando a comando).**
+**⏭️ Pendientes: ver el bloque 📌 ESTADO ACTUAL al inicio de la Fase 5
+(#1 bug bloqueante del educativo · #2 reemplazo de dos sonidos con
+comparador en vivo · #3 pantallas/créditos → NOTICE → build+deploy).
+La escucha de Charly ya ocurrió: del mapeo solo se reemplazan el golpe
+de combate y el banner; el resto quedó aprobado.**
 
 ---
 
