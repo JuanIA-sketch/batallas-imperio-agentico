@@ -49,7 +49,9 @@ export default class Sky {
       uniforms: {
         topColor: { value: new THREE.Color(SKY_TOP_COLOR) },
         bottomColor: { value: new THREE.Color(SKY_HORIZON_COLOR) },
-        exponent: { value: 0.7 },
+        // 0.55: baja el azul del cénit más cerca del horizonte — con 0.7
+        // la chase cam veía casi solo el crema y el cielo se leía pálido
+        exponent: { value: 0.55 },
       },
       vertexShader: VERTEX,
       fragmentShader: FRAGMENT,

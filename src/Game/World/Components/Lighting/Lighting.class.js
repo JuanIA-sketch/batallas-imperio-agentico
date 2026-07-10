@@ -16,8 +16,10 @@ export default class Lighting {
     // Paleta "Verano dorado" (elección de Charly, Fase 5.1): sol ámbar
     // algo bajo que tiñe todo cálido, relleno azulado (rebote de cielo,
     // evita sombras negras muertas) y rim dorado.
-    // Key light: el sol — primaria, cálida, proyecta las sombras
-    this.keyLight = new THREE.DirectionalLight(0xffe0a3, 12, 0, 2);
+    // Key light: el sol — primaria, cálida, proyecta las sombras.
+    // Intensidad 6.5 (no 12): con la exposición corregida del renderer,
+    // 12 sobreexponía la escena entera y lavaba el color.
+    this.keyLight = new THREE.DirectionalLight(0xffe0a3, 6.5, 0, 2);
     this.keyLight.position.set(3, 3.5, -2);
     this.keyLight.castShadow = true;
     this.keyLight.shadow.mapSize.set(512, 512);
@@ -35,12 +37,12 @@ export default class Lighting {
     this.scene.add(this.keyLight);
 
     // Fill light: rebote azulado del cielo, suaviza las sombras
-    this.fillLight = new THREE.DirectionalLight(0xd9e8ff, 0.7, 0, 2);
+    this.fillLight = new THREE.DirectionalLight(0xd9e8ff, 0.5, 0, 2);
     this.fillLight.position.set(0, 1.0, 2);
     this.scene.add(this.fillLight);
 
     // Back (rim) light: contraluz dorado, recorta las siluetas
-    this.backLight = new THREE.DirectionalLight(0xffd28f, 1.2, 0, 2);
+    this.backLight = new THREE.DirectionalLight(0xffd28f, 0.85, 0, 2);
     this.backLight.position.set(-2, 2, -2);
     this.scene.add(this.backLight);
 
@@ -53,7 +55,8 @@ export default class Lighting {
 
   setEnvironmentMapInstance() {
     this.environmentMap = {
-      intensity: 2.0,
+      // 2.0 (template) añadía un baño ambiental que aplanaba el contraste
+      intensity: 1.2,
       texture: this.resources.items.environmentMapTexture,
       updateMaterials: () => {
         this.scene.traverse((child) => {

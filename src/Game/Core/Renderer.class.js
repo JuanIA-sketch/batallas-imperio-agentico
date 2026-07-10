@@ -37,7 +37,11 @@ export default class Renderer {
     });
 
     this.rendererInstance.toneMapping = THREE.NeutralToneMapping;
-    this.rendererInstance.toneMappingExposure = 1.75;
+    // 1.75 venía del template (escena nocturna oscura): con el sol cálido
+    // de Verano dorado quemaba y desaturaba todo — el pasto perdía el
+    // contraste entre manchas. La energía diurna vive en las luces, no
+    // en la exposición.
+    this.rendererInstance.toneMappingExposure = 1.15;
     this.rendererInstance.shadowMap.enabled = true;
     this.rendererInstance.shadowMap.type = THREE.PCFShadowMap;
     this.rendererInstance.setSize(this.sizes.width, this.sizes.height);

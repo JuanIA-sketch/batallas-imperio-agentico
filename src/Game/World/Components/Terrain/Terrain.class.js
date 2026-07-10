@@ -36,7 +36,9 @@ function makeGroundTexture() {
     const y = Math.random() * TEXTURE_SIZE;
     const r = 4 + Math.random() * 18;
     ctx.fillStyle = BLOTCH_COLORS[i % BLOTCH_COLORS.length];
-    ctx.globalAlpha = 0.25 + Math.random() * 0.3;
+    // Alpha 0.35-0.7 (antes 0.25-0.55): las manchas deben LEERSE contra
+    // la base — a plena luz diurna el rango tímido desaparecía
+    ctx.globalAlpha = 0.35 + Math.random() * 0.35;
     for (const dx of [-TEXTURE_SIZE, 0, TEXTURE_SIZE]) {
       for (const dy of [-TEXTURE_SIZE, 0, TEXTURE_SIZE]) {
         ctx.beginPath();

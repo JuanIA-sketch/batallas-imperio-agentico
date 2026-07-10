@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import Game from '../Game.class';
 import Terrain from './Components/Terrain/Terrain.class';
-import TerrainPreview from './Components/TerrainPreview/TerrainPreview.class';
 import Sky, { SKY_HORIZON_COLOR } from './Components/Sky/Sky.class';
 import { createTerrainHeight } from '../Logic/terrain.js';
 import Scenery from './Components/Scenery/Scenery.class';
@@ -42,18 +41,14 @@ export default class World {
     this.sky = new Sky();
     // Terreno con elevación (Expansión del mundo): meseta y=0 hasta r=50
     // — los anillos de combate 10/25/40 + leash viven en plano, igual que
-    // siempre. El relieve empieza fuera.
-    this.terrain = new Terrain(createTerrainHeight());
+    // siempre. El relieve empieza fuera. Estilo COLINAS SUAVES (elección
+    // de Charly en el checkpoint del paso 2, sobre terrazas escalonadas).
+    // La MISMA función pura la muestrean malla, Player y cámara.
+    this.terrainHeight = createTerrainHeight();
+    this.terrain = new Terrain(this.terrainHeight);
     this.player = new Player();
-
-    // Checkpoint estético (TEMPORAL): teclas 1/2 = colinas suaves vs
-    // terrazas. Inyecta la función de altura en terreno, Player y cámara.
-    // Al elegir Charly: hornear el modo y borrar TerrainPreview.
-    this.terrainPreview = new TerrainPreview({
-      game: this.game,
-      terrain: this.terrain,
-      player: this.player,
-    });
+    this.player.setTerrainHeight(this.terrainHeight);
+    this.game.camera.setTerrainHeight(this.terrainHeight);
     this.setBosses();
     // Escenografía tras setBosses: necesita las posiciones/escala de los
     // jefes para despejar sus áreas de batalla (y antes de Lighting, que
@@ -192,7 +187,6 @@ export default class World {
 
   update() {
     this.sky.update(); // el domo sigue a la cámara
-    this.terrainPreview.update(); // teclas 1/2: alternar estilo de relieve
     this.player.update();
     for (const boss of this.bosses) {
       boss.update();
