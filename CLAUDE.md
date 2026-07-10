@@ -48,7 +48,7 @@ npm run build        # build de producción (dist/)
 npm test             # correr tests una vez (npm run test:watch = modo watch)
 ```
 
-## Estado del proyecto (actualizado: 9-jul-2026)
+## Estado del proyecto (actualizado: Fase 4 completa, 9-jul-2026)
 
 # ✅ Fase 3: Sistema de Batalla — COMPLETA
 
@@ -187,12 +187,58 @@ agro múltiple · `f06138e` calma post-KO · `93d344b` UI compacta ·
 
 ---
 
-**⏭️ Siguiente: Fase 4 — contenido completo.** Revisión pedagógica de las 30
-preguntas (curva fácil→media→aplicación validada con ojos humanos, no solo
-con el validador), explicaciones afinadas, y jugar los 10 jefes de punta a
-punta. Demo: recorrer y derrotar varios jefes seguidos. Luego Fase 5: pulido
-(audio CC0, pantallas, NOTICE final) y publicación (deploy Vercel + repo,
-**push manual solo con confirmación de Charly**).
+# ✅ Fase 4: Contenido completo — COMPLETA
+
+**Revisión pedagógica de las 30 preguntas** (playthrough simulado boss por
+boss + verificación de independencia en mundo abierto), con 3 fixes
+aplicados tras luz verde de Charly (`a0f0831`). `validateQuestionBank` solo
+garantiza estructura (conteos, orden fácil→media→aplicación, `correcta` en
+rango) — la revisión humana cubrió lo que el validador no puede: claridad,
+redundancia y calidad de las `explicacion`.
+
+1. **Memoria, pregunta media** — rompía la independencia de batallas: usaba
+   "ventana de contexto" en el enunciado sin definirlo, asumiendo que el
+   jugador ya había peleado contra Contador (nivel 1). Ahora se define
+   inline en la misma pregunta; `correcta` y `explicacion` sin cambios.
+2. **Distractores de nivel fácil demasiado obvios/repetidos**: "un virus
+   informático" aparecía en Centinela Y Alucinador; "batería infinita" en
+   Memoria. Sustituidos por opciones incorrectas más plausibles (app de
+   fotos, error de conexión, voz más humana) — mismo nivel de dificultad,
+   sin chistes fáciles que regalan la respuesta.
+3. **Hueco conceptual en el currículo**: los jefes de nivel 2 (Orquestador,
+   Memoria, Herrero, Bibliotecario) asumían el concepto de "agente" sin
+   que ningún jefe anterior lo enseñara — nivel 0-1 solo cubre chatbot/LLM,
+   nunca "qué distingue a un agente de un chatbot". Se evaluó si ameritaba
+   un jefe puente nuevo (habría reabierto arquitectura de Fases 1-3: modelo,
+   escala, placement, trigger) y Charly decidió que NO — se resuelve
+   reformulando contenido existente. La pregunta fácil de Orquestador ahora
+   enseña agente-vs-chatbot (con la explicación funcionando como mini-mapa
+   de nivel 2: coordinar/recordar/usar herramientas/buscar); el contenido
+   que antes era la pregunta fácil ("coordina tareas entre agentes
+   especializados") se movió casi verbatim a la pregunta media. La idea de
+   la vieja pregunta media ("especialista enfocado > todólogo") se fusionó
+   en la `explicacion` de la aplicación en vez de perderse o forzar una 4ª
+   pregunta — decisión tomada sin confirmar con Charly, señalada como tal.
+
+**Curva de dificultad y currículo**: nivel 0 (IA→chatbot→prompt) y nivel 1
+(LLM→tokens→alucinaciones) confirmados sólidos y autocontenidos; fuera de
+los dos casos arriba, ningún jefe depende de haber jugado otro antes.
+Ninguna pregunta redundante de verdad entre los 10 jefes — los solapes
+temáticos detectados (ej. "no confíes ciegamente en la IA" repetido entre
+Centinela/Alucinador/Bibliotecario) son repetición espaciada intencional
+de una lección meta, no duplicación — se dejaron tal cual a pedido
+explícito de Charly. Las 30 `explicacion` enseñan algo real (con metáfora
+concreta en la mayoría), ninguna se queda en "correcto/incorrecto" — no
+requirieron reescritura.
+
+205 tests Vitest verdes tras los cambios (misma cuenta que al cierre de
+Fase 3: el contenido cambió, no la estructura de tests).
+
+---
+
+**⏭️ Siguiente: Fase 5 — pulido y publicación.** Audio CC0, pantallas
+finales, NOTICE final, y publicación (deploy Vercel + repo, **push manual
+solo con confirmación de Charly**).
 
 ---
 
