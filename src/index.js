@@ -76,6 +76,13 @@ resources.on('loaded', async () => {
     avatarId,
   );
 
+  // Confirmación sonora del avatar: suena al nacer el juego porque el
+  // click en la card ocurre ANTES de que exista el AudioManager (ese
+  // mismo click desbloqueó el AudioContext).
+  if (environmentMode !== 'dev') {
+    game.sounds?.play('avatarSelect');
+  }
+
   // Handle start button click
   const audioButton = document.getElementById('settings-btn');
 

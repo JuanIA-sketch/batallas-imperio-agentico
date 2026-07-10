@@ -96,8 +96,11 @@ export default class BattleSystem {
     const { correct } = this.state.lastAnswer;
     const player = this.world.player;
     const camera = this.game.camera;
+    // Click de la opción elegida: capa corta bajo el ding/error inmediato
+    this.game.sounds?.play('answerSelect');
 
     if (correct) {
+      this.game.sounds?.play('answerCorrect');
       player.playBattleClip(CLIPS.attack.name, {
         fallbackName: CLIPS.attack.fallbackName,
       });
@@ -107,9 +110,12 @@ export default class BattleSystem {
       // Impacto: acercamiento seco + sacudida breve. El golpe que deja al
       // jefe en 0 pega más fuerte (preludio del fatality en Continuar).
       const fatal = this.state.bossHp <= 0;
+      this.game.sounds?.play(fatal ? 'playerHitHeavy' : 'playerHit');
       camera.punchZoom(fatal ? 0.82 : 0.92, fatal ? 0.45 : 0.25);
       camera.shake(fatal ? 0.14 : 0.07, fatal ? 0.4 : 0.22);
     } else {
+      this.game.sounds?.play('answerWrong');
+      this.game.sounds?.play('bossHit');
       // La vida perdida se refleja de inmediato en el progreso global
       this.game.progress = loseLife(this.game.progress);
       this.hud.updateLives(this.game.progress.lives);
@@ -168,6 +174,12 @@ export default class BattleSystem {
 
     this.npc.die(() => {
       camera.setFollowTarget(this.world.player.player);
+      // El jingle llega DESPUÉS del fatality: los golpes del combate ya
+      // sonaron hace 2s+ — no compiten (preocupación explícita de Charly).
+      // Jerarquía: el Maestro suena más grande que una victoria normal.
+      this.game.sounds?.play(
+        isGameComplete(this.game.progress) ? 'master' : 'victory',
+      );
       if (isGameComplete(this.game.progress)) {
         this.hud.showEndScreen({
           title: '👑 Maestro del Imperio Agéntico',
@@ -188,6 +200,8 @@ export default class BattleSystem {
 
   onRetreat() {
     this.ui.close();
+    // Jingle corto neutro: "no pasa nada, vuelve" — sin humillar
+    this.game.sounds?.play('retreat');
     // El jefe sobrevivió: se burla y vuelve a su Idle (reintentable)
     this.npc.playBattleClip(CLIPS.taunt.name, {
       fallbackName: CLIPS.taunt.fallbackName,
@@ -203,7 +217,9 @@ export default class BattleSystem {
       returnToIdle: false,
       onFinish: () => {
         // Respawn (decisión de Charly): nada de recargar la página —
-        // vidas restauradas, jefes derrotados intactos.
+        // vidas restauradas, jefes derrotados intactos. El jingle de
+        // derrota suena CON la pantalla (los SFX del golpe ya pasaron).
+        this.game.sounds?.play('gameOver');
         this.hud.showEndScreen({
           title: '💀 Has caído',
           message: `${bossName} agotó tus vidas. Pero lo aprendido no se pierde: los jefes que ya derrotaste siguen derrotados.`,
@@ -215,6 +231,7 @@ export default class BattleSystem {
   }
 
   respawnPlayer() {
+    this.game.sounds?.play('uiClick');
     this.game.progress = respawn(this.game.progress);
     this.hud.updateLives(this.game.progress.lives);
     this.world.player.respawnAtOrigin();

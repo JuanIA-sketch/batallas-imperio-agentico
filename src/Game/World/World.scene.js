@@ -166,6 +166,7 @@ export default class World {
     // listeners. OJO con el EventEmitter del template: los argumentos se
     // pasan SIN envolver en array — trigger('encounter', boss), no [boss].
     this.game.events.on('encounter', (boss) => {
+      this.game.sounds?.play('banner'); // aviso suave: aparece a menudo
       this.encounterBanner.show(boss);
     });
     this.game.events.on('encounterEnd', () => {
@@ -248,6 +249,7 @@ export default class World {
     // Tecla M (flanco de subida): resumen de aprendizaje, fuera de batalla
     const mDown = Boolean(this.game.keyboard.keys.m);
     if (mDown && !this._prevM && !this.game.battleActive) {
+      this.game.sounds?.play('uiToggle');
       this.summary.toggle();
     }
     this._prevM = mDown;
