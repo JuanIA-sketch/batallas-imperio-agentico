@@ -18,6 +18,8 @@ Archivos usados (5 edificios + 6 props de decoración de la versión FREE):
 - `building_windmill_red.glb`
 - `barrel.glb` · `crate_A_big.glb` · `crate_open.glb` · `sack.glb` ·
   `resource_lumber.glb` · `wheelbarrow.glb` (vestido de la aldea)
+- `waterlily_A.glb` · `waterplant_A.glb` (estanque decorativo; de
+  `Assets/gltf/decoration/nature/`)
 
 Modificaciones (permitidas por CC0): los `.gltf` originales
 (`Assets/gltf/buildings/red/` y `Assets/gltf/decoration/props/`) se

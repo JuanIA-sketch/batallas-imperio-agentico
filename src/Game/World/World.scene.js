@@ -3,7 +3,9 @@ import Game from '../Game.class';
 import Terrain from './Components/Terrain/Terrain.class';
 import Houses from './Components/Houses/Houses.class';
 import VillageDressing from './Components/Houses/VillageDressing.class';
+import Pond from './Components/Pond/Pond.class';
 import { PLAZA_RADIUS } from '../Logic/villageDressing.js';
+import { computePond } from '../Logic/pond.js';
 import Sky, { SKY_HORIZON_COLOR } from './Components/Sky/Sky.class';
 import { createTerrainHeight, PAD_BLEND } from '../Logic/terrain.js';
 import { fogFarForPlayerRadius, FOG_NEAR } from '../Logic/fog.js';
@@ -57,8 +59,9 @@ export default class World {
     // muestrean malla, Player y cámara: los cimientos son planos de
     // verdad, no casas hundidas en la ladera.
     this.housePlacements = computeHousePlacements();
+    this.pond = computePond(); // su pad aplana el terreno como una casa
     this.terrainHeight = createTerrainHeight({
-      pads: housePads(this.housePlacements),
+      pads: [...housePads(this.housePlacements), this.pond.pad],
     });
     this.terrain = new Terrain(this.terrainHeight);
     this.player = new Player();
@@ -81,16 +84,19 @@ export default class World {
           radius: pad.radius + PAD_BLEND,
         })),
         { x: well.x, z: well.z, radius: PLAZA_RADIUS + 1.5 },
+        { ...this.pond.pad, radius: this.pond.pad.radius + PAD_BLEND },
       ],
     );
     this.houses = new Houses(this.terrainHeight);
     this.dressing = new VillageDressing(this.terrainHeight);
-    // Árboles, rocas, casas, cercas y faroles son sólidos: el Player
-    // resuelve todos estos círculos
+    this.pondScene = new Pond(this.terrainHeight);
+    // Árboles, rocas, casas, cercas, faroles y el agua del estanque son
+    // sólidos: el Player resuelve todos estos círculos
     this.player.setObstacles([
       ...this.scenery.obstacles,
       ...this.houses.obstacles,
       ...this.dressing.obstacles,
+      ...this.pondScene.obstacles,
     ]);
 
     this.lighting = new Lighting({ helperEnabled: false });

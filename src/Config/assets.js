@@ -129,6 +129,17 @@ const ASSETS = [
     type: 'gltfModel',
     path: '/assets/models/kaykit-town/wheelbarrow.glb',
   },
+  // Estanque decorativo (KayKit hexagon, mismo LICENSE.md)
+  {
+    id: 'kaykitWaterlily',
+    type: 'gltfModel',
+    path: '/assets/models/kaykit-town/waterlily_A.glb',
+  },
+  {
+    id: 'kaykitWaterplant',
+    type: 'gltfModel',
+    path: '/assets/models/kaykit-town/waterplant_A.glb',
+  },
   {
     id: 'ftFence',
     type: 'gltfModel',
