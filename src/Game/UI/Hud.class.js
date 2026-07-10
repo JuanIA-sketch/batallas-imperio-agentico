@@ -1,23 +1,15 @@
 import { STARTING_LIVES } from '../Logic/gameProgress.js';
+import EndScreenUI from './EndScreenUI.class';
 
 /**
- * HUD persistente (vidas arcade en pantalla) + pantalla final reutilizable
- * para game over ("Has caído") y victoria total ("Maestro del Imperio
- * Agéntico"). Presentacional: el BattleSystem decide cuándo y con qué.
+ * HUD persistente (vidas arcade en pantalla) + fachada de la pantalla
+ * final reutilizable (EndScreenUI, compartida con la Batalla Libre vía
+ * World). Presentacional: el BattleSystem decide cuándo y con qué.
  */
 export default class Hud {
-  constructor() {
+  constructor({ endScreen = null } = {}) {
     this.lives = document.getElementById('hud-lives');
-    this.endScreen = document.getElementById('end-screen');
-    this.endTitle = document.getElementById('end-title');
-    this.endMessage = document.getElementById('end-message');
-    this.endAction = document.getElementById('end-action');
-    this.endSecondary = document.getElementById('end-secondary');
-    this._onAction = null;
-    this._onSecondary = null;
-
-    this.endAction.addEventListener('click', () => this._onAction?.());
-    this.endSecondary.addEventListener('click', () => this._onSecondary?.());
+    this.endScreen = endScreen ?? new EndScreenUI();
   }
 
   updateLives(lives) {
@@ -25,30 +17,11 @@ export default class Hud {
       '❤️'.repeat(lives) + '🖤'.repeat(Math.max(0, STARTING_LIVES - lives));
   }
 
-  showEndScreen({
-    title,
-    message,
-    buttonText,
-    onAction,
-    secondaryText = null,
-    onSecondary = null,
-  }) {
-    this.endTitle.textContent = title;
-    this.endMessage.textContent = message;
-    this.endAction.textContent = buttonText;
-    this._onAction = onAction;
-    this._onSecondary = onSecondary;
-    if (secondaryText) {
-      this.endSecondary.textContent = secondaryText;
-      this.endSecondary.classList.remove('hidden');
-    } else {
-      this.endSecondary.classList.add('hidden');
-    }
-    this.endScreen.classList.remove('hidden');
+  showEndScreen(options) {
+    this.endScreen.show(options);
   }
 
   hideEndScreen() {
-    this.endScreen.classList.add('hidden');
-    this._onAction = null;
+    this.endScreen.hide();
   }
 }

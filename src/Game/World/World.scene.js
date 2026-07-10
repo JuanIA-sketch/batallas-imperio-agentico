@@ -7,6 +7,7 @@ import BossNPC from '../Entities/BossNPC.class';
 import GizmoHelper from '../Utils/GizmoHelper.class';
 import EncounterBannerUI from '../UI/EncounterBannerUI.class';
 import Hud from '../UI/Hud.class';
+import EndScreenUI from '../UI/EndScreenUI.class';
 import SummaryUI from '../UI/SummaryUI.class';
 import BattleSystem from '../Battle/BattleSystem.class';
 import FreeBattleSystem from '../Battle/FreeBattleSystem.class';
@@ -68,8 +69,11 @@ export default class World {
       this.bosses.map((b) => [b.data.id, b]),
     );
 
-    // HUD de vidas + resumen de aprendizaje + sistema de batalla
-    this.hud = new Hud();
+    // HUD de vidas + resumen de aprendizaje + sistema de batalla.
+    // La pantalla final es UNA sola instancia compartida: Hud (educativo)
+    // y FreeBattleSystem (derrota arcade) la reciben inyectada.
+    this.endScreen = new EndScreenUI();
+    this.hud = new Hud({ endScreen: this.endScreen });
     this.hud.updateLives(this.game.progress.lives);
     this.summary = new SummaryUI(() => this.game.progress.defeated);
     this.battleSystem = new BattleSystem({
@@ -78,7 +82,10 @@ export default class World {
       summary: this.summary,
     });
     // Modo Batalla Libre: duelo arcade aislado del progreso (tecla F)
-    this.freeBattleSystem = new FreeBattleSystem({ world: this });
+    this.freeBattleSystem = new FreeBattleSystem({
+      world: this,
+      endScreen: this.endScreen,
+    });
     this._prevE = false;
     this._prevF = false;
     this._prevM = false;
