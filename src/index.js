@@ -2,6 +2,7 @@ import Game from './Game/Game.class';
 import ResourceLoader from './Game/Utils/ResourceLoader.class';
 import ASSETS from './Config/assets.js';
 import CharacterSelectUI from './Game/UI/CharacterSelectUI.class';
+import CreditsUI from './Game/UI/CreditsUI.class';
 import { validateAvatars } from './Game/Logic/contentValidation.js';
 import { loadAvatarId, saveAvatarId } from './Game/Utils/sessionState.js';
 import AVATARS from './content/avatars.json';
@@ -13,6 +14,11 @@ const environmentMode = urlParams.get('env') || 'game'; // 'game' or 'dev'
 
 const progressBar = document.getElementById('bar');
 const progress = document.getElementById('progress');
+
+// Créditos y licencias: disponible desde el primer frame (pantalla de
+// inicio) y siempre vía el panel de ajustes. Valida credits.json al cargar.
+new CreditsUI();
+
 const resources = new ResourceLoader(ASSETS);
 
 resources.on('progress', ({ id, itemsLoaded, itemsTotal, percent }) => {

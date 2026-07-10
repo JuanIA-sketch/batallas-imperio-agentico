@@ -1,11 +1,15 @@
 <!doctype html>
-<html lang="en">
+<html lang="es">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="stylesheet" href="./src/style.scss" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Threejs Gamedev Template</title>
+    <meta
+      name="description"
+      content="RPG 3D educativo: recorre el mundo, enfrenta a los 10 jefes del Imperio Agéntico y aprende qué es un agente de IA batalla a batalla."
+    />
+    <title>Batallas del Imperio Agéntico</title>
   </head>
   <body>
     <div id="start-overlay">
@@ -13,6 +17,7 @@
         <h1>Batallas del Imperio Agéntico</h1>
         <p id="select-subtitle">Elige tu personaje</p>
         <div id="avatar-cards"></div>
+        <button id="credits-open-start" class="credits-link">📜 Créditos y licencias</button>
       </div>
     </div>
     <div id="encounter-banner" class="hidden">
@@ -63,6 +68,17 @@
         <button id="end-secondary" class="hidden"></button>
       </div>
     </div>
+    <div id="credits-screen" class="hidden">
+      <div id="credits-content">
+        <h1>📜 Créditos</h1>
+        <p id="credits-intro">
+          Hecho con assets de dominio público (CC0) de estos autores geniales.
+          La atribución no es obligatoria — se agradece por cortesía.
+        </p>
+        <ul id="credits-list"></ul>
+        <button id="credits-close">Cerrar</button>
+      </div>
+    </div>
     <div id="summary-screen" class="hidden">
       <div id="summary-content">
         <h1>📚 Resumen de aprendizaje</h1>
@@ -94,8 +110,8 @@
 
     <div id="settings-panel" class="hidden">
       <div class="settings-header">
-        <h2>Audio Settings</h2>
-        <button id="close-settings" aria-label="Close">&times;</button>
+        <h2>Ajustes de audio</h2>
+        <button id="close-settings" aria-label="Cerrar">&times;</button>
       </div>
       <div class="settings-content">
         <div class="setting-item setting-toggle">
@@ -106,7 +122,7 @@
           </label>
         </div>
         <div class="setting-item">
-          <label for="master-volume">Master Volume</label>
+          <label for="master-volume">Volumen general</label>
           <div class="volume-control">
             <input
               type="range"
@@ -119,14 +135,14 @@
           </div>
         </div>
         <div class="setting-item">
-          <label for="bgm-volume">Music Volume</label>
+          <label for="bgm-volume">Música</label>
           <div class="volume-control">
             <input type="range" id="bgm-volume" min="0" max="100" value="50" />
             <span id="bgm-volume-value">50%</span>
           </div>
         </div>
         <div class="setting-item">
-          <label for="ambient-volume">Ambient Volume</label>
+          <label for="ambient-volume">Ambiente</label>
           <div class="volume-control">
             <input
               type="range"
@@ -139,11 +155,14 @@
           </div>
         </div>
         <div class="setting-item">
-          <label for="sfx-volume">Sound Effects Volume</label>
+          <label for="sfx-volume">Efectos de sonido</label>
           <div class="volume-control">
             <input type="range" id="sfx-volume" min="0" max="100" value="100" />
             <span id="sfx-volume-value">100%</span>
           </div>
+        </div>
+        <div class="setting-item">
+          <button id="credits-open-settings" class="credits-link">📜 Créditos y licencias</button>
         </div>
       </div>
     </div>
