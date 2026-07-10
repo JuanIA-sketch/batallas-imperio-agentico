@@ -4,6 +4,8 @@ import Floor from './Components/Floor/Floor.class';
 import Sky, { SKY_HORIZON_COLOR } from './Components/Sky/Sky.class';
 import Scenery from './Components/Scenery/Scenery.class';
 import Lighting from './Components/Lighting/Lighting.class';
+import TreePreview from './Components/TreePreview/TreePreview.class';
+import { TREE_SETS } from './Components/TreePreview/treeSets.js';
 import Player from '../Entities/Player.class';
 import BossNPC from '../Entities/BossNPC.class';
 import GizmoHelper from '../Utils/GizmoHelper.class';
@@ -44,9 +46,18 @@ export default class World {
     // Escenografía tras setBosses: necesita las posiciones/escala de los
     // jefes para despejar sus áreas de batalla (y antes de Lighting, que
     // aplica el envMap a todo lo que ya esté en escena).
-    this.scenery = new Scenery(this.bossPositions, this.bossScaleById);
+    this.scenery = new Scenery(
+      this.bossPositions,
+      this.bossScaleById,
+      TREE_SETS[0],
+    );
 
     this.lighting = new Lighting({ helperEnabled: false });
+
+    // Comparador de árboles (TEMPORAL, Fase 5.1): alterna los sets
+    // candidatos con 1/2/3. Al elegir uno se hornea en Scenery y esta
+    // línea desaparece junto con la carpeta TreePreview.
+    this.treePreview = new TreePreview({ game: this.game, scenery: this.scenery });
 
     // Setup gizmo if debug mode is enabled
     if (this.game.isDebugEnabled) {
@@ -176,6 +187,7 @@ export default class World {
 
   update() {
     this.sky.update(); // el domo sigue a la cámara
+    this.treePreview.update(); // teclas 1/2/3: alternar set de árboles
     this.player.update();
     for (const boss of this.bosses) {
       boss.update();

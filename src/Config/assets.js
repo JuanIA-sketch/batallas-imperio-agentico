@@ -67,6 +67,39 @@ const ASSETS = [
     type: 'gltfModel',
     path: '/assets/models/nature/tree_simple.glb',
   },
+  // Candidatos de copa redondeada para el comparador de árboles (Fase 5.1)
+  {
+    id: 'natureTreeDetailed',
+    type: 'gltfModel',
+    path: '/assets/models/nature/tree_detailed.glb',
+  },
+  {
+    id: 'natureTreeFat',
+    type: 'gltfModel',
+    path: '/assets/models/nature/tree_fat.glb',
+  },
+  {
+    id: 'natureTreeOak',
+    type: 'gltfModel',
+    path: '/assets/models/nature/tree_oak.glb',
+  },
+  // Árboles Quaternius Stylized Nature MegaKit (CC0 — ver
+  // models/quaternius/LICENSE.md)
+  {
+    id: 'quatCommonTree1',
+    type: 'gltfModel',
+    path: '/assets/models/quaternius/CommonTree_1.glb',
+  },
+  {
+    id: 'quatCommonTree2',
+    type: 'gltfModel',
+    path: '/assets/models/quaternius/CommonTree_2.glb',
+  },
+  {
+    id: 'quatCommonTree3',
+    type: 'gltfModel',
+    path: '/assets/models/quaternius/CommonTree_3.glb',
+  },
   {
     id: 'natureRockA',
     type: 'gltfModel',
