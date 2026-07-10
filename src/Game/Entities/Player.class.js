@@ -7,7 +7,8 @@ import {
   isSprinting,
   resolveMovementState,
 } from '../Logic/movement.js';
-import { pushOutOfObstacles } from '../Logic/collision.js';
+import { pushOutOfObstacles, clampToRadius } from '../Logic/collision.js';
+import { WORLD_LIMIT_RADIUS } from '../Logic/terrain.js';
 import AVATARS from '../../content/avatars.json';
 import { playOneShot, crossFadeToLoop } from '../Utils/animator.js';
 
@@ -183,7 +184,10 @@ export default class Player {
       );
       // Árboles y rocas son sólidos: el empuje radial hace resbalar por
       // el contorno en vez de frenar en seco.
-      const resolved = pushOutOfObstacles(next, this.obstacles);
+      const resolved = clampToRadius(
+        pushOutOfObstacles(next, this.obstacles),
+        WORLD_LIMIT_RADIUS,
+      );
       this.player.position.x = resolved.x;
       this.player.position.z = resolved.z;
       this.player.rotation.y = computeFacingAngle(dir);

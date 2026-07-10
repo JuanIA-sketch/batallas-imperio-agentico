@@ -25,6 +25,9 @@ export const HILL_AMPLITUDE = 7;
 export const RIM_START = 95;
 export const RIM_END = 105;
 export const RIM_HEIGHT = 30;
+// Hasta dónde puede CAMINAR el jugador: la base del risco (a r=97 el
+// muro apenas levanta ~0.3u — se pisa el arranque, nunca la pared).
+export const WORLD_LIMIT_RADIUS = 97;
 export const TERRACE_STEP = 1.4;
 
 export const TERRAIN_SEED = 20260709; // misma familia que scatter

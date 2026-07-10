@@ -1,5 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { pushOutOfObstacles } from '../src/Game/Logic/collision.js';
+import {
+  pushOutOfObstacles,
+  clampToRadius,
+} from '../src/Game/Logic/collision.js';
 
 /**
  * Colisión con props (árboles/rocas): obstáculos circulares en XZ.
@@ -58,5 +61,36 @@ describe('pushOutOfObstacles', () => {
     const pos = { x: 9, z: 0 };
     pushOutOfObstacles(pos, [rock]);
     expect(pos).toEqual({ x: 9, z: 0 });
+  });
+});
+
+/**
+ * Límite radial del mundo (Expansión, paso 3): el risco perimetral es la
+ * lectura visual, este clamp es la garantía dura de que nadie sale del
+ * mapa por muy empinado que camine.
+ */
+describe('clampToRadius', () => {
+  it('dentro del radio: identidad', () => {
+    expect(clampToRadius({ x: 30, z: -40 }, 97)).toEqual({ x: 30, z: -40 }); // r=50
+    expect(clampToRadius({ x: 0, z: 0 }, 97)).toEqual({ x: 0, z: 0 });
+  });
+
+  it('en el borde exacto: identidad', () => {
+    const out = clampToRadius({ x: 97, z: 0 }, 97);
+    expect(out.x).toBeCloseTo(97, 9);
+    expect(out.z).toBeCloseTo(0, 9);
+  });
+
+  it('fuera: reproyecta al borde conservando el ángulo', () => {
+    const out = clampToRadius({ x: 60, z: 80 }, 97); // r=100, ángulo 53.13°
+    expect(Math.hypot(out.x, out.z)).toBeCloseTo(97, 9);
+    expect(out.z / out.x).toBeCloseTo(80 / 60, 9);
+    expect(out.x).toBeGreaterThan(0); // mismo cuadrante, no el opuesto
+  });
+
+  it('no muta la posición de entrada', () => {
+    const pos = { x: 120, z: 0 };
+    clampToRadius(pos, 97);
+    expect(pos).toEqual({ x: 120, z: 0 });
   });
 });

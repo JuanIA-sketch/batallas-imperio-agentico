@@ -15,6 +15,18 @@
 
 const EPSILON = 1e-9;
 
+/**
+ * Límite radial del mundo: si la posición sale del disco de radio
+ * `maxRadius`, se reproyecta al borde conservando el ángulo. El risco
+ * perimetral del terreno es la lectura visual; esto es la garantía.
+ */
+export function clampToRadius(pos, maxRadius) {
+  const dist = Math.hypot(pos.x, pos.z);
+  if (dist <= maxRadius) return { x: pos.x, z: pos.z };
+  const factor = maxRadius / dist;
+  return { x: pos.x * factor, z: pos.z * factor };
+}
+
 export function pushOutOfObstacles(pos, obstacles) {
   let x = pos.x;
   let z = pos.z;
