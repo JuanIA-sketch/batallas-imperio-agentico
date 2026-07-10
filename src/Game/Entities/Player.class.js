@@ -117,10 +117,14 @@ export default class Player {
       name,
       fallbackName,
       fromAction: this.animation.activeAction,
-      onFinish: () => {
-        // Si el movimiento ya canceló el one-shot (batalla libre), el clip
-        // que termina en segundo plano no debe pisar el walk/run activo.
-        if (returnToIdle && this.animation.current === 'oneShot') {
+      onFinish: (finishedAction) => {
+        // Solo vuelve al Idle si el clip que termina SIGUE siendo la acción
+        // activa. Un one-shot superado (por movimiento en batalla libre, o
+        // por otro one-shot posterior — el flinch Hit_A alcanzando su final
+        // durante el crossfade hacia Death_A) termina en segundo plano y no
+        // debe desvanecer a su sucesor: three.js jamás dispara 'finished'
+        // en una acción desvanecida y la pantalla de derrota no llegaría.
+        if (returnToIdle && this.animation.activeAction === finishedAction) {
           this.resetToIdle();
         }
         onFinish?.();

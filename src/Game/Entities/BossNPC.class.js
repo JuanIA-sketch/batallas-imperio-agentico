@@ -78,8 +78,12 @@ export default class BossNPC {
       name,
       fallbackName,
       fromAction: this.animation.activeAction,
-      onFinish: () => {
-        if (returnToIdle) {
+      onFinish: (finishedAction) => {
+        // Mismo guard que Player: un one-shot superado por otro (el flinch
+        // terminando durante el crossfade hacia Death_C del fatality) no
+        // debe desvanecer a su sucesor — el die() se quedaría sin
+        // 'finished' y la batalla nunca cerraría.
+        if (returnToIdle && this.animation.activeAction === finishedAction) {
           this.animation.activeAction = crossFadeToLoop(
             this.animation.idleAction,
             this.animation.activeAction,
