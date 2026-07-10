@@ -13,9 +13,13 @@ import AVATARS from '../../content/avatars.json';
 import { playOneShot, crossFadeToLoop } from '../Utils/animator.js';
 
 // Velocidades en unidades por segundo — el único lugar donde se ajustan.
+// Subidas ~30% para el mundo agrandado (Expansión, pedido de Charly):
+// andar 2.5→3.2 y correr 5→6.5. El jefe que persigue (BOSS_CHASE_SPEED
+// 3.2) te alcanza justo al paso y sigue quedando atrás al correr — la
+// relación de la Batalla Libre no cambia de signo.
 const SPEEDS = {
-  walk: 2.5,
-  run: 5.0,
+  walk: 3.2,
+  run: 6.5,
 };
 const ANIMATION_FADE = 0.25; // segundos de crossfade entre estados
 
