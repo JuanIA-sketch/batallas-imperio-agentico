@@ -17,6 +17,11 @@
  *
  * `terraced: true` cuantiza las colinas en escalones (TERRACE_STEP):
  * la variante estética "A Short Hike" del checkpoint de Charly.
+ * (Elegida: suave. El flag queda por si el arte pivota.)
+ *
+ * `pads`: círculos {x, z, radius} que se APLANAN a la altura base de su
+ * centro (cimientos de las casas del paso 5), con un anillo de blend
+ * (PAD_BLEND) para fundirse en la colina sin escalón.
  */
 
 export const PLATEAU_RADIUS = 50;
@@ -31,6 +36,7 @@ export const WORLD_LIMIT_RADIUS = 97;
 export const TERRACE_STEP = 1.4;
 
 export const TERRAIN_SEED = 20260709; // misma familia que scatter
+export const PAD_BLEND = 4; // ancho del anillo de fundido de cada pad
 
 // Frecuencias del ruido: una onda ancha (forma de las lomas) + un detalle
 // suave. Períodos largos = pendientes caminables sin mecánica de salto.
@@ -78,8 +84,9 @@ function valueNoise(x, z, seed) {
 export function createTerrainHeight({
   seed = TERRAIN_SEED,
   terraced = false,
+  pads = [],
 } = {}) {
-  return (x, z) => {
+  const baseHeight = (x, z) => {
     const r = Math.hypot(x, z);
     if (r <= PLATEAU_RADIUS) return 0;
 
@@ -102,6 +109,27 @@ export function createTerrainHeight({
     if (r > RIM_START) {
       const t = smoothstep(RIM_START, RIM_END, r);
       y += RIM_HEIGHT * t * t;
+    }
+    return y;
+  };
+
+  if (pads.length === 0) return baseHeight;
+
+  // La altura de cada pad se fija UNA vez (base en su centro): dentro es
+  // plano exacto; el anillo de blend interpola hacia la colina.
+  const padLevels = pads.map((pad) => ({
+    ...pad,
+    y: baseHeight(pad.x, pad.z),
+  }));
+
+  return (x, z) => {
+    let y = baseHeight(x, z);
+    for (const pad of padLevels) {
+      const dist = Math.hypot(x - pad.x, z - pad.z);
+      if (dist >= pad.radius + PAD_BLEND) continue;
+      if (dist <= pad.radius) return pad.y;
+      const t = smoothstep(pad.radius, pad.radius + PAD_BLEND, dist);
+      y = pad.y + (y - pad.y) * t;
     }
     return y;
   };

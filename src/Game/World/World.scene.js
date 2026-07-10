@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 import Game from '../Game.class';
 import Terrain from './Components/Terrain/Terrain.class';
+import Houses from './Components/Houses/Houses.class';
 import Sky, { SKY_HORIZON_COLOR } from './Components/Sky/Sky.class';
-import { createTerrainHeight } from '../Logic/terrain.js';
+import { createTerrainHeight, PAD_BLEND } from '../Logic/terrain.js';
+import { computeHousePlacements, housePads } from '../Logic/housePlacement.js';
 import Scenery from './Components/Scenery/Scenery.class';
 import Lighting from './Components/Lighting/Lighting.class';
 import Player from '../Entities/Player.class';
@@ -43,8 +45,13 @@ export default class World {
     // — los anillos de combate 10/25/40 + leash viven en plano, igual que
     // siempre. El relieve empieza fuera. Estilo COLINAS SUAVES (elección
     // de Charly en el checkpoint del paso 2, sobre terrazas escalonadas).
-    // La MISMA función pura la muestrean malla, Player y cámara.
-    this.terrainHeight = createTerrainHeight();
+    // Los pads de las casas se integran en la MISMA función pura que
+    // muestrean malla, Player y cámara: los cimientos son planos de
+    // verdad, no casas hundidas en la ladera.
+    this.housePlacements = computeHousePlacements();
+    this.terrainHeight = createTerrainHeight({
+      pads: housePads(this.housePlacements),
+    });
     this.terrain = new Terrain(this.terrainHeight);
     this.player = new Player();
     this.player.setTerrainHeight(this.terrainHeight);
@@ -53,13 +60,22 @@ export default class World {
     // Escenografía tras setBosses: necesita las posiciones/escala de los
     // jefes para despejar sus áreas de batalla (y antes de Lighting, que
     // aplica el envMap a todo lo que ya esté en escena).
+    // Los árboles del anillo esquivan los cimientos (pad + su blend)
     this.scenery = new Scenery(
       this.bossPositions,
       this.bossScaleById,
       this.terrainHeight,
+      housePads(this.housePlacements).map((pad) => ({
+        ...pad,
+        radius: pad.radius + PAD_BLEND,
+      })),
     );
-    // Árboles y rocas son sólidos: el Player resuelve estos círculos
-    this.player.setObstacles(this.scenery.obstacles);
+    this.houses = new Houses(this.terrainHeight);
+    // Árboles, rocas y casas son sólidos: el Player resuelve estos círculos
+    this.player.setObstacles([
+      ...this.scenery.obstacles,
+      ...this.houses.obstacles,
+    ]);
 
     this.lighting = new Lighting({ helperEnabled: false });
 

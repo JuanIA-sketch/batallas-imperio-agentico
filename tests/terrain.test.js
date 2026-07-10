@@ -82,6 +82,32 @@ describe('createTerrainHeight — risco perimetral', () => {
   });
 });
 
+describe('createTerrainHeight — pads de casas', () => {
+  const pad = { x: 47.2, z: 59.5, radius: 4.5 }; // en el anillo (r≈76)
+  const padded = createTerrainHeight({ seed: 123, pads: [pad] });
+  const padY = height(pad.x, pad.z); // altura base en el centro del pad
+
+  it('dentro del pad la altura es EXACTAMENTE la del centro', () => {
+    expect(padded(pad.x, pad.z)).toBe(padY);
+    expect(padded(pad.x + 3, pad.z)).toBe(padY);
+    expect(padded(pad.x - 2, pad.z + 3)).toBe(padY);
+  });
+
+  it('el blend del borde es continuo (sin escalón al salir del pad)', () => {
+    let prev = padded(pad.x + pad.radius - 0.5, pad.z);
+    for (let d = pad.radius - 0.5; d < pad.radius + 6; d += 0.05) {
+      const y = padded(pad.x + d, pad.z);
+      expect(Math.abs(y - prev)).toBeLessThanOrEqual(0.5);
+      prev = y;
+    }
+  });
+
+  it('lejos del pad el terreno es idéntico al de base', () => {
+    expect(padded(70, -40)).toBe(height(70, -40));
+    expect(padded(0, 0)).toBe(0);
+  });
+});
+
 describe('createTerrainHeight — modo terrazas', () => {
   const terraced = createTerrainHeight({ seed: 123, terraced: true });
 

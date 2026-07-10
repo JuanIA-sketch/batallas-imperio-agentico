@@ -69,6 +69,33 @@ const ASSETS = [
     type: 'gltfModel',
     path: '/assets/models/quaternius/CommonTree_3.glb',
   },
+  // Casas del anillo de exploración (KayKit Medieval Hexagon FREE, CC0 —
+  // ver models/kaykit-town/LICENSE.md)
+  {
+    id: 'kaykitHomeA',
+    type: 'gltfModel',
+    path: '/assets/models/kaykit-town/building_home_A_red.glb',
+  },
+  {
+    id: 'kaykitHomeB',
+    type: 'gltfModel',
+    path: '/assets/models/kaykit-town/building_home_B_red.glb',
+  },
+  {
+    id: 'kaykitTavern',
+    type: 'gltfModel',
+    path: '/assets/models/kaykit-town/building_tavern_red.glb',
+  },
+  {
+    id: 'kaykitWell',
+    type: 'gltfModel',
+    path: '/assets/models/kaykit-town/building_well_red.glb',
+  },
+  {
+    id: 'kaykitWindmill',
+    type: 'gltfModel',
+    path: '/assets/models/kaykit-town/building_windmill_red.glb',
+  },
   {
     id: 'natureRockA',
     type: 'gltfModel',
