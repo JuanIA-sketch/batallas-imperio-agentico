@@ -53,7 +53,11 @@ export default class World {
     // Escenografía tras setBosses: necesita las posiciones/escala de los
     // jefes para despejar sus áreas de batalla (y antes de Lighting, que
     // aplica el envMap a todo lo que ya esté en escena).
-    this.scenery = new Scenery(this.bossPositions, this.bossScaleById);
+    this.scenery = new Scenery(
+      this.bossPositions,
+      this.bossScaleById,
+      this.terrainHeight,
+    );
     // Árboles y rocas son sólidos: el Player resuelve estos círculos
     this.player.setObstacles(this.scenery.obstacles);
 

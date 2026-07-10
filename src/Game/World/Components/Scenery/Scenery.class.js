@@ -40,10 +40,19 @@ const ROCK_KINDS = [
 ];
 
 const PROP_COUNT = 36;
-const WORLD_RADIUS = 46; // el suelo es 100×100: margen antes del borde
+const WORLD_RADIUS = 46; // meseta de combate: margen antes del blend
 const SPAWN_CLEARANCE = 8;
 const PROP_SPACING = 5;
 const BOSS_CLEARANCE = 5; // × escala del jefe: área de batalla despejada
+
+// Anillo de exploración (Expansión, paso 4): colinas 55-92, menos denso
+// que la meseta (aire para las casas del paso 5 y respiro visual).
+const RING_PROP_COUNT = 40;
+const RING_INNER = 55;
+const RING_OUTER = 92;
+// Los props del anillo se hunden un pelo: en ladera el modelo apoya por
+// el centro y sin esto alguna base quedaría flotando visible.
+const SLOPE_EMBED = 0.15;
 
 // mulberry32: rng determinista pequeño (mismo que en los tests de scatter)
 function seededRng(seed) {
@@ -61,11 +70,16 @@ export default class Scenery {
   /**
    * @param {{[id]: {x, z}}} bossPositions  de computeBossPositions
    * @param {{[id]: number}} bossScaleById  escala visual por jefe
+   * @param {(x, z) => number} terrainHeight  altura del terreno (los props
+   *   del anillo de exploración pisan colinas; la meseta es y=0)
+   * @param {Array<{x, z, radius}>} ringAvoid  zonas vetadas en el anillo
+   *   (pads de casas del paso 5)
    */
-  constructor(bossPositions, bossScaleById) {
+  constructor(bossPositions, bossScaleById, terrainHeight, ringAvoid = []) {
     this.game = Game.getInstance();
     this.scene = this.game.scene;
     this.resources = this.game.resources;
+    this.terrainHeight = terrainHeight;
 
     const rng = seededRng(20260709);
     const avoidPoints = Object.entries(bossPositions).map(([id, pos]) => ({
@@ -83,44 +97,66 @@ export default class Scenery {
       rng,
     });
 
+    // Segundo pase: anillo de exploración sobre las colinas. Va DESPUÉS
+    // de consumir el rng de la meseta — el layout interior no se mueve.
+    const ringSpots = scatterProps({
+      count: RING_PROP_COUNT,
+      worldRadius: RING_OUTER,
+      minDistOrigin: RING_INNER,
+      minDistBetween: PROP_SPACING,
+      avoidPoints: ringAvoid,
+      rng,
+    });
+
     // Un rng() por spot, EXACTAMENTE como el layout original de la fase:
     // 0-2 = árbol (variante del set), 3-5 = roca. Así el mundo no se
     // movió ni un prop entre el comparador y el set horneado.
     this.obstacles = [];
-    this.props = spots.map((spot) => {
-      const roll = Math.floor(rng() * 6);
-      const kind =
-        roll < TREE_KINDS.length
-          ? TREE_KINDS[roll]
-          : ROCK_KINDS[roll - TREE_KINDS.length];
+    this.props = [
+      ...spots.map((spot) => this.buildProp(spot, rng, 0)),
+      ...ringSpots.map((spot) =>
+        this.buildProp(spot, rng, this.heightAt(spot) - SLOPE_EMBED),
+      ),
+    ];
+  }
 
-      const model = this.resources.items[kind.id].scene.clone();
-      if (kind.recolor) {
-        model.traverse((child) => {
-          const name = child.isMesh && child.material && child.material.name;
-          if (name && kind.recolor[name]) {
-            child.material = child.material.clone();
-            child.material.color.set(kind.recolor[name]);
-          }
-        });
-      }
-      model.position.set(spot.x, 0, spot.z);
-      model.rotation.y = spot.rotation;
-      model.scale.setScalar(kind.baseScale * spot.scale);
+  heightAt(spot) {
+    return this.terrainHeight ? this.terrainHeight(spot.x, spot.z) : 0;
+  }
+
+  buildProp(spot, rng, y) {
+    const roll = Math.floor(rng() * 6);
+    const kind =
+      roll < TREE_KINDS.length
+        ? TREE_KINDS[roll]
+        : ROCK_KINDS[roll - TREE_KINDS.length];
+
+    const model = this.resources.items[kind.id].scene.clone();
+    if (kind.recolor) {
       model.traverse((child) => {
-        if (child.isMesh) {
-          child.castShadow = true;
-          child.receiveShadow = true;
+        const name = child.isMesh && child.material && child.material.name;
+        if (name && kind.recolor[name]) {
+          child.material = child.material.clone();
+          child.material.color.set(kind.recolor[name]);
         }
       });
-      this.scene.add(model);
-
-      this.obstacles.push({
-        x: spot.x,
-        z: spot.z,
-        radius: kind.collisionRadius * spot.scale,
-      });
-      return model;
+    }
+    model.position.set(spot.x, y, spot.z);
+    model.rotation.y = spot.rotation;
+    model.scale.setScalar(kind.baseScale * spot.scale);
+    model.traverse((child) => {
+      if (child.isMesh) {
+        child.castShadow = true;
+        child.receiveShadow = true;
+      }
     });
+    this.scene.add(model);
+
+    this.obstacles.push({
+      x: spot.x,
+      z: spot.z,
+      radius: kind.collisionRadius * spot.scale,
+    });
+    return model;
   }
 }
