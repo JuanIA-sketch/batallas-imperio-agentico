@@ -8,6 +8,7 @@ import DevEnvironment from './World/DevEnvironment.scene';
 import DebugPane from './Utils/DebugPane.class';
 import AudioManager from './Managers/AudioManager.class';
 import AudioSettingsUI from './UI/AudioSettingsUI.class';
+import SoundBoard from './Utils/SoundBoard.class';
 import VisibilityManager from './Managers/VisibilityManager.class';
 import KeyboardControls from './Input/Keyboard.class';
 import EventEmitter from './Utils/EventEmitter.class';
@@ -61,6 +62,9 @@ export default class Game {
     // Audio
     this.audioManager = new AudioManager(this.resources);
     this.audioSettingsUI = new AudioSettingsUI(this.audioManager);
+    // Punto único de SFX por evento (Fase 5, paso 2): los sistemas llaman
+    // game.sounds.play('clave') y soundMap.js decide fichero/volumen.
+    this.sounds = new SoundBoard(this.audioManager);
 
     // Input
     this.keyboard = new KeyboardControls(this.audioManager);

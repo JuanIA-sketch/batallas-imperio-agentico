@@ -172,6 +172,55 @@ const ASSETS = [
   },
 ];
 
+// Audio CC0 de Kenney (Fase 5, paso 2 — ver public/assets/audio/LICENSE.md).
+// El id ES el nombre del fichero: soundMap.js referencia estos ids y el
+// ajuste fino post-escucha se hace allí, no aquí.
+const AUDIO_FILES = [
+  // Impact Sounds — golpes
+  'impactPunch_medium_000',
+  'impactPunch_medium_001',
+  'impactPunch_medium_002',
+  'impactPunch_medium_003',
+  'impactPunch_medium_004',
+  'impactPunch_heavy_000',
+  'impactPunch_heavy_001',
+  'impactPunch_heavy_002',
+  'impactSoft_heavy_000',
+  'impactSoft_heavy_001',
+  'impactSoft_heavy_002',
+  'impactSoft_heavy_003',
+  'impactPlank_medium_000',
+  'impactPlank_medium_001',
+  'impactPlank_medium_002',
+  // Interface Sounds — UI
+  'question_001',
+  'click_001',
+  'click_002',
+  'confirmation_001',
+  'confirmation_002',
+  'error_004',
+  'toggle_001',
+  // RPG Audio — carácter medieval
+  'knifeSlice',
+  'knifeSlice2',
+  'drawKnife1',
+  'drawKnife2',
+  'drawKnife3',
+  'creak1',
+  'creak2',
+  'creak3',
+  // Music Jingles — puntuación emocional
+  'jingles_PIZZI01',
+  'jingles_PIZZI03',
+  'jingles_PIZZI07',
+  'jingles_SAX03',
+  'jingles_SAX05',
+  'jingles_SAX16',
+];
+for (const name of AUDIO_FILES) {
+  ASSETS.push({ id: name, type: 'audio', path: `/assets/audio/${name}.ogg` });
+}
+
 export default ASSETS;
 
 /**
