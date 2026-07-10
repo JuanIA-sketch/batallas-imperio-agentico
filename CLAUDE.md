@@ -305,14 +305,43 @@ finos ~0.4-0.45, rocas 0.9); World los inyecta con
 jugador colisiona; los jefes en persecución atraviesan props (aceptado
 por ahora).
 
-**🔶 PENDIENTE — mini-plan "Expansión del mundo" presentado a Charly,
-ESPERANDO su aprobación antes de escribir código.** Alcance pedido:
-terreno con elevación real caminable (rompe el supuesto y=0 de
-movimiento/cámara), casas decorativas, y mapa más grande vía **anillo de
-exploración NUEVO más allá de r=40** SIN tocar los anillos de combate
-10/25/40 ya balanceados (propuesta de Charly). Fuera de alcance
-explícito: caballos/monturas. NO implementar nada de esto sin el visto
-bueno al mini-plan.
+**🔶 EN CURSO — "Expansión del mundo" (mini-plan de 6 pasos APROBADO por
+Charly; pasos 1-2 hechos, CHECKPOINT estético pendiente).** Confirmado:
+casas solo exteriores decorativas; cero caballos/monturas (idea futura
+aparte); **meseta de combate hasta r=50** (cubre anillos 10/25/40 + el
+arrastre del leash 40+9=49). TDD en toda lógica pura, un commit + verde
+por paso.
+
+- **✅ Paso 1** (`8881d89`): `Logic/terrain.js` puro, 7 tests red→green —
+  `createTerrainHeight({seed, terraced})`: meseta EXACTA y=0 r≤50, blend
+  50→60, colinas value-noise sembrado 60→95 (amplitud 7, caminable),
+  risco perimetral 95→105 (RIM_HEIGHT 30, muro natural). `terraced`
+  cuantiza colinas en escalones de `TERRACE_STEP 1.4`.
+- **✅ Paso 2** (`2e07caf`): `Terrain.class` (malla 210×210, ~1 vért/u,
+  un draw call) desplazada por la MISMA función que muestrean Player
+  (`position.y` cada frame, también quieto) y cámara (clamp
+  `terrainClearance 0.35` tras OrbitControls) — geometría y pisada no
+  pueden desincronizarse. Sustituyó a `Floor.class` (borrado)
+  conservando la textura procedural Verano dorado (repeat 25). La
+  meseta es idéntica al plano viejo: batallas/props/jefes sin cambios.
+- **🚦 CHECKPOINT (Charly, AHORA)**: `TerrainPreview` TEMPORAL — teclas
+  **1** (colinas suaves) / **2** (terrazas A Short Hike). Al elegir:
+  hornear el modo en World, borrar la carpeta TerrainPreview y recién
+  entonces seguir.
+- **⏭️ Paso 3**: clamp radial de movimiento (~r=95, puro TDD) — el risco
+  es visual, el clamp es la garantía. **Paso 4**: scatter del anillo de
+  exploración (annulus 55-92 con `minDistOrigin`, props con y del
+  terreno, 2ª semilla; InstancedMesh solo si el playtest de FPS lo
+  pide). **Paso 5**: casas — Kenney Fantasy Town Kit (auditar CC0 contra
+  License.txt Y medir paleta en el binario antes de integrar, puede
+  necesitar re-tinte como el Nature Kit); `Logic/housePlacement.js` puro
+  TDD (aldea 3-5 + 2-3 sueltas en anillo 60-90, pads planos integrados
+  en terrainHeight); colisión reutilizando `pushOutOfObstacles`.
+  **Paso 6**: playtest integrado + rendimiento (checkpoint final de
+  Charly: dev:debug, agro múltiple en meseta, paseo por colinas).
+- Riesgos anotados: costura visual del blend 50→60 (ajustar a ojo en el
+  checkpoint), textura estirada en pendientes (triplanar solo si se
+  nota), jefes en persecución atraviesan props (aceptado por ahora).
 
 **⏭️ Pendientes de Fase 5 tras la expansión (o en paralelo si Charly
 prioriza): playtest de rendimiento (`npm run dev:debug` → F → agroar
