@@ -216,6 +216,22 @@ const AUDIO_FILES = [
   'jingles_SAX03',
   'jingles_SAX05',
   'jingles_SAX16',
+  // ── TEMPORAL: candidatos del comparador de sonidos (SoundComparePreview).
+  // Tras la elección de Charly: hornear el ganador en soundMap.js y borrar
+  // de aquí y de disco los perdedores (mismo método que paletas/árboles).
+  'impactMetal_heavy_000',
+  'impactMetal_heavy_001',
+  'impactMetal_heavy_002',
+  'impactMetal_heavy_003',
+  'impactMetal_heavy_004',
+  'impactPlate_heavy_000',
+  'impactPlate_heavy_001',
+  'impactPlate_heavy_002',
+  'impactPlate_heavy_003',
+  'impactPlate_heavy_004',
+  'impactBell_heavy_000',
+  'jingles_STEEL00',
+  'jingles_STEEL13',
 ];
 for (const name of AUDIO_FILES) {
   ASSETS.push({ id: name, type: 'audio', path: `/assets/audio/${name}.ogg` });
