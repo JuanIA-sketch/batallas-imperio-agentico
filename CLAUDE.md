@@ -346,15 +346,39 @@ por paso.
   con blend 4u. `Houses.class` (escala ×3.5-5, colisión de círculo
   menor que el pad = patio caminable); árboles del anillo esquivan
   pad+blend. Exteriores decorativos, SIN interior (alcance de Charly).
-- **🚦 Paso 6 = CHECKPOINT FINAL de Charly, PENDIENTE**: playtest
-  integrado + rendimiento (`npm run dev:debug`): agro múltiple en la
-  meseta, paseo por colinas/aldea/molino, verificar el fix de
-  exposición (verde vivo con contraste), la costura del blend 50→60,
-  la textura en pendientes y los FPS con los Quaternius del anillo.
+- **✅ Bugs del primer playtest de Charly (regresiones TDD, un commit
+  por fix):**
+  - `e9a1e81` — jefes atravesaban el relieve al perseguir: chaseStep es
+    XZ puro y terrainHeight solo estaba conectado al jugador.
+    FreeBattleSystem recibe terrainHeight INYECTADO desde World
+    (aislamiento intacto): Y del jefe tras cada paso, círculo de
+    peligro asentado en el terreno (no y=0.03 fijo), Y del puesto
+    recalculada al liberarse. 3 tests `bossTerrainChase` sobre colina
+    real r=75.
+  - `843b4b8` — BLOQUEANTE: sin pantalla de derrota al caer en el
+    anillo. Causa raíz (NO era la Y): three.js nunca dispara 'finished'
+    en una acción desvanecida por crossfade (fadeOut → enabled=false);
+    si caías moviéndote, Player.setAnimationState cancelaba Death_A y
+    el onFinish que muestra EndScreenUI jamás llegaba. En Fase 3 el
+    golpe fatal se recibía quieto y el test headless llamaba onFinish
+    al instante — por eso no se vio. Fix: `onPlayerDown` apaga
+    `freeBattleActive` (battleActive sigue true) → Player congelado, el
+    clip no puede cancelarse; Espacio sin efecto en playerDown. 4 tests
+    `knockdownInHills` (escenario exacto: aguante 0, r=75, terreno
+    elevado, onFinish diferido 1500ms). LECCIÓN para futuros flujos: no
+    colgar UI crítica de onFinish de animaciones cancelables — o se
+    congela el movimiento antes, o se programa con timer.
+- **🚦 Paso 6 = CHECKPOINT FINAL de Charly, PENDIENTE (re-playtest)**:
+  `npm run dev:debug` — re-verificar los 2 bugs arreglados (perseguir
+  cuesta arriba: jefe y círculo pisan el terreno; caer moviéndote en
+  las colinas: pantalla + botón SIEMPRE), fix de exposición (verde vivo
+  con contraste), agro múltiple en meseta, costura del blend 50→60,
+  textura en pendientes y FPS con los Quaternius del anillo.
 - Riesgos vivos: costura visual del blend (ajuste a ojo si molesta),
   textura estirada en laderas (triplanar solo si se nota), jefes en
-  persecución atraviesan props (aceptado), oclusión cámara-colina
-  (raycast solo si el playtest lo pide).
+  persecución atraviesan props/árboles (aceptado — la COLISIÓN de jefes
+  con props no existe), oclusión cámara-colina (raycast solo si el
+  playtest lo pide).
 
 **⏭️ Pendientes de Fase 5 tras la expansión (o en paralelo si Charly
 prioriza): playtest de rendimiento (`npm run dev:debug` → F → agroar
