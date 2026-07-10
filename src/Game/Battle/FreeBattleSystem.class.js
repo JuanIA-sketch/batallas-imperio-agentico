@@ -312,7 +312,8 @@ export default class FreeBattleSystem {
    * Charly: opening en rango gana SIEMPRE); el cooldown, registerAttack.
    */
   handleAttack() {
-    if (!this.session) return;
+    // Solo en combate: caído (playerDown) el Espacio no debe tocar nada
+    if (!this.session || this.session.phase !== 'combat') return;
     const playerPos = this.world.player.player.position;
 
     const distancesById = {};
@@ -414,6 +415,15 @@ export default class FreeBattleSystem {
    * educativo) ESPERA su botón — nada de cierres mudos.
    */
   onPlayerDown() {
+    // CRÍTICO (regresión del playtest de Expansión): congelar el
+    // movimiento YA. La pantalla de derrota cuelga del onFinish del clip
+    // de caída, y three.js jamás dispara 'finished' en una acción
+    // desvanecida por crossfade (fadeOut → enabled=false): si el jugador
+    // seguía moviéndose al caer, Player.setAnimationState cancelaba el
+    // clip y la pantalla no llegaba nunca. Con freeBattleActive=false
+    // (y battleActive aún true) Player.update queda en su rama congelada:
+    // el clip siempre termina. Además, caído no debes poder correr.
+    this.game.freeBattleActive = false;
     for (const entry of this.duels.values()) {
       this.clearDuelTimers(entry);
       entry.zone.visible = false;
