@@ -260,38 +260,48 @@ Fase 3: el contenido cambió, no la estructura de tests).
   mapeo completo cableado en modo educativo Y Batalla Libre, jerarquía
   sonora y anti-pisado de jingles. Sin BGM ni ambiente continuo.
 
-**🚨 PENDIENTE #1 — PRIORITARIO, retomar ANTES que nada (bug bloqueante
-sin confirmar resuelto):** al perder las 3 vidas arcade en el MODO
-EDUCATIVO (reto de preguntas), no aparece la pantalla de reinicio y el
-personaje queda congelado sin control. Se sospecha el mismo patrón del
-bug ya resuelto en Batalla Libre (three.js nunca dispara 'finished' en
-una animación desvanecida por crossfade → el onFinish que muestra la
-pantalla no llega; ver lección en `843b4b8` y
-`tests/knockdownInHills.test.js`), pero NUNCA se confirmó ni investigó
-— la sesión se desvió al audio. Puntos de entrada para investigar:
-`BattleSystem.onDefeat()` (cadena Hit_A→Death_A del player y su
-onFinish → `hud.showEndScreen`), y OJO con una diferencia clave: en el
-educativo el movimiento SÍ está congelado (battleActive sin
-freeBattleActive), así que la cancelación por WASD del bug anterior NO
-aplica — puede ser una causa distinta con el mismo síntoma.
-Reproducción: fallar preguntas hasta agotar las 3 vidas.
+**✅ RESUELTO (era el PENDIENTE #1) — bug bloqueante del defeat educativo**
+(`896e42e`, regresión TDD con mixer REAL de three.js en
+`tests/educationalDefeatScreen.test.js`): era la MISMA primitiva de
+`843b4b8` (three.js jamás dispara 'finished' en una acción desvanecida
+por crossfade) pero con OTRO disparador — no WASD (congelado en el
+educativo) sino el `onFinish` rancio del flinch: si "Continuar" se
+pulsaba dentro del último fade (0.25s) del `Hit_A` del fallo fatal, el
+flinch alcanzaba su final DURANTE el crossfade hacia `Death_A`, su
+handler veía `current==='oneShot'` (¡ya era Death_A!) y hacía
+`resetToIdle()` → Death_A desvanecido → sin pantalla, battleActive
+clavado. Fix: el onFinish envuelto solo vuelve al Idle si la acción que
+termina SIGUE siendo la activa (guard por identidad). Aplicado también a
+`BossNPC` (misma carrera latente en el `die()` del fatality de la
+victoria educativa). Ventana de ~0.25s dependiente del click humano:
+casi imposible de reproducir a mano — la verificación fiable es el test;
+en el playtest basta confirmar que la pantalla "Has caído" llega.
+LECCIÓN ampliada de 843b4b8: un one-shot con onFinish crítico puede ser
+asesinado no solo por movimiento, también por el handler de un one-shot
+ANTERIOR — el guard por identidad de acción cubre ambos.
 
-**🔶 PENDIENTE #2 — dos sonidos a reemplazar (escucha de Charly):** el
-golpe de ataque en combate (no se siente "pegado" ni épico) y el banner
-de encuentro (debe sonar más "de batalla, épico"). Método acordado: el
-MISMO comparador en vivo con toggle de teclas que funcionó con paletas
-y árboles — 2-3 candidatos por sonido, de los packs CC0 ya licenciados
-si calzan (los 4 zips completos viven en el scratchpad de la sesión;
-re-descargar de kenney.nl si no).
+**🎧 PENDIENTE #2 EN CURSO — comparador de sonidos MONTADO (`711fe62`),
+falta la escucha de Charly:** `SoundComparePreview` (TEMPORAL, panel
+abajo-izquierda en `npm run dev`): teclas **1-4** = golpe del jugador
+(actual puño medio / metal pesado / placa pesada / puño pesado) y
+**7-0** = banner (actual question / sting acero STEEL00 / STEEL13 /
+campana de guerra). Preview instantánea al pulsar + queda activo en el
+juego real (muta SOUND_MAP en caliente; SoundBoard lo relee por play).
+Los 13 ogg candidatos ya están en public/assets/audio y declarados como
+bloque TEMPORAL en assets.js. Tras la elección: hornear ganadores en
+soundMap.js y BORRAR SoundComparePreview + su instancia en World + los
+ids temporales de assets.js + los ogg perdedores del disco.
 
-**🔶 PENDIENTE #3 — resto de la Fase 5 original:** pantallas
-finales/créditos e identidad (título "Batallas del Imperio Agéntico" en
-index.html, favicon propio) → NOTICE/licencias (credits.json + validador
-TDD; incluir Nature Kit, Quaternius MegaKit, KayKit Medieval Hexagon,
-Fantasy Town Kit, 4 packs de audio Kenney y el cubemap Apache-2.0 del
-template) → build final y **deploy con confirmación explícita de Charly
-en CADA paso que toque remoto** (regla de oro; el repo AÚN no tiene
-remoto configurado).
+**✅ HECHO (era el PENDIENTE #3, salvo el deploy):** identidad
+(`f5c8b12`: título/lang/description/favicon ⚔️ propio en index.html,
+panel de audio en español, vite.svg fuera) + créditos y licencias
+(`c339bd9`: `src/content/credits.json` fuente única con los 11 packs,
+`creditsValidation.js` TDD que revienta con cualquier licencia que no
+sea CC0/Apache-2.0 y cruza los packs requeridos; NOTICE al día con el
+cubemap; `CreditsUI` accesible desde la pantalla de inicio Y el panel de
+ajustes). `npm run build` verde con la identidad verificada en dist.
+**PENDIENTE solo: deploy — con confirmación explícita de Charly en CADA
+paso que toque remoto** (regla de oro; el repo AÚN no tiene remoto).
 
 **⛔ DIFERIDO EXPLÍCITAMENTE — NO tocar aún:** sistema de login +
 progreso + ranking comunitario. Alcance ya definido (jefes derrotados
