@@ -387,6 +387,20 @@ por paso.
   FREE ni el Fantasy Town traen personajes; reutilizar los avatares
   KayKit como aldeanos confundiría (son los jugables) y animarlos no es
   "barato" — anotado como idea futura si se compra el pack EXTRA.
+- **✅ Ajustes post-vestido (pedido de Charly, 3 commits):**
+  `a09f572` velocidades +30% (andar 3.2 / correr 6.5 — BOSS_CHASE_SPEED
+  3.2 conserva la relación: te alcanza andando, lo pierdes corriendo;
+  sin monturas). · `4d7b012` **niebla dinámica** (`Logic/fog.js`, 4
+  tests): far EXACTO en 60 con r≤50 (revelación de jefes 10/25/40
+  INTACTA) y blend 50→62 hasta **150** en el anillo — se ve
+  aldea/molino/colinas de lejos; World refresca `scene.fog.far` por
+  frame; far de cámara 100→230; near=15 inamovible. PENDIENTE de
+  playtest de Charly (cerca de un jefe Y cerca de la aldea) antes de
+  dar por cerrado. · `ae6fc5b` **estanque decorativo** (`Logic/pond.js`,
+  5 tests): agua translúcida simple en ∠2.2 r=70 (entre aldea y molino)
+  sobre pad propio, nenúfares flotando + juncos/rocas de orilla
+  (waterlily/waterplant del hexagon, LICENSE.md al día), colisión que
+  deja pisar la orilla pero no el agua.
 - **🚦 Paso 6 = CHECKPOINT FINAL de Charly, PENDIENTE (re-playtest)**:
   `npm run dev:debug` — re-verificar los 2 bugs arreglados (perseguir
   cuesta arriba: jefe y círculo pisan el terreno; caer moviéndote en
