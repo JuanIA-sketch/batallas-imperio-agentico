@@ -51,6 +51,37 @@ const ASSETS = [
     type: 'gltfModel',
     path: '/assets/models/skeleton_minion.glb',
   },
+  // Props de ambiente (Kenney Nature Kit, CC0 — ver models/nature/LICENSE.md)
+  {
+    id: 'natureTreeDefault',
+    type: 'gltfModel',
+    path: '/assets/models/nature/tree_default.glb',
+  },
+  {
+    id: 'natureTreePine',
+    type: 'gltfModel',
+    path: '/assets/models/nature/tree_pineTallA.glb',
+  },
+  {
+    id: 'natureTreeSimple',
+    type: 'gltfModel',
+    path: '/assets/models/nature/tree_simple.glb',
+  },
+  {
+    id: 'natureRockA',
+    type: 'gltfModel',
+    path: '/assets/models/nature/rock_largeA.glb',
+  },
+  {
+    id: 'natureRockC',
+    type: 'gltfModel',
+    path: '/assets/models/nature/rock_largeC.glb',
+  },
+  {
+    id: 'natureStoneB',
+    type: 'gltfModel',
+    path: '/assets/models/nature/stone_largeB.glb',
+  },
 ];
 
 export default ASSETS;

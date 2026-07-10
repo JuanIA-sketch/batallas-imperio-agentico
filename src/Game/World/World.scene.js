@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import Game from '../Game.class';
 import Floor from './Components/Floor/Floor.class';
+import Sky, { SKY_HORIZON_COLOR } from './Components/Sky/Sky.class';
+import Scenery from './Components/Scenery/Scenery.class';
 import Lighting from './Components/Lighting/Lighting.class';
 import Player from '../Entities/Player.class';
 import BossNPC from '../Entities/BossNPC.class';
@@ -30,13 +32,19 @@ export default class World {
      * Scene objects
      */
     // Niebla lineal: cero efecto bajo near=15 (el zoom máximo de la chase cam
-    // es 10, así el personaje nunca se oscurece) y funde el horizonte del
-    // piso hacia el negro entre 15 y 60. FogExp2 con densidad 0.125 (del
-    // template) oscurecía al personaje hasta un 79% al alejar el zoom.
-    this.scene.fog = new THREE.Fog(0x000000, 15, 60);
+    // es 10, así el personaje nunca se oscurece) y funde el horizonte entre
+    // 15 y 60. Las DISTANCIAS están calibradas contra los anillos de jefes
+    // (r=10/25/40, Fase 2) — NO tocarlas. El COLOR es el del horizonte del
+    // cielo (Fase 5): el suelo lejano se funde en el cielo sin costura.
+    this.scene.fog = new THREE.Fog(SKY_HORIZON_COLOR, 15, 60);
+    this.sky = new Sky();
     this.floor = new Floor();
     this.player = new Player();
     this.setBosses();
+    // Escenografía tras setBosses: necesita las posiciones/escala de los
+    // jefes para despejar sus áreas de batalla (y antes de Lighting, que
+    // aplica el envMap a todo lo que ya esté en escena).
+    this.scenery = new Scenery(this.bossPositions, this.bossScaleById);
 
     this.lighting = new Lighting({ helperEnabled: false });
 
@@ -167,6 +175,7 @@ export default class World {
   }
 
   update() {
+    this.sky.update(); // el domo sigue a la cámara
     this.player.update();
     for (const boss of this.bosses) {
       boss.update();
