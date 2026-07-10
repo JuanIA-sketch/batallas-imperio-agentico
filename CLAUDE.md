@@ -281,37 +281,47 @@ oliva-lima (`#8cbb52` + manchas), sol ámbar `0xffe0a3` int 12 en
 El preview temporal se borró tras hornear. Método validado: presentar
 opciones conmutables ANTES de comprometerse — repetido con los árboles.
 
-**🔶 EN CURSO — elección de modelo de árbol (comparador montado, FALTA
-la elección de Charly)** (`89f6bb1`): con la paleta cálida los árboles
-seguían teal → **la inspección directa de los GLB confirmó que el color
-está HORNEADO en los materiales**: TODO el Kenney Nature Kit trae
-follaje `leafsGreen #70e6d6` (menta) y tronco `woodBark #f2be9e`
-(salmón). No era la luz. Además Charly pidió cambio de FORMA: copa
-redondeada/orgánica, no conos. Montado:
+**✅ Árboles: "Bosque mixto" elegido y horneado** (`89f6bb1` comparador ·
+`d82f461` horneado): con la paleta cálida los árboles seguían teal —
+**la inspección directa de los GLB confirmó que el color está HORNEADO
+en los materiales** (TODO el Kenney Nature Kit trae follaje `leafsGreen
+#70e6d6` menta y tronco `woodBark #f2be9e` salmón; no era la luz).
+Charly comparó 3 sets en vivo (mismo método del preview de paletas) y
+eligió el mixto: **Quaternius CommonTree 1/3** (Stylized Nature MegaKit
+Standard, CC0 verificado contra su License.txt; gltf→glb autocontenido
+con gltf-pipeline, texturas 256²/normales 64², ~0.5 MB c/u, `baseScale
+~0.5` porque miden 7-9 u) intercalados con **Kenney tree_fat re-teñido
+lima** (re-tinte por nombre de material clonando — CC0 permite).
+TreePreview borrado; assets.js y disco limpios de los 6 modelos
+perdedores; LICENSE.md de nature/ (4 archivos) y quaternius/ (2) al día.
 
-- `Scenery` refactorizada: rocas fijas + huecos de árbol reconstruibles
-  (`setTreeSet`, mismo consumo de rng → mismo layout) con re-tinte de
-  materiales POR NOMBRE clonando el material (CC0 permite modificar).
-- 3 sets candidatos (`TreePreview/treeSets.js`), teclas **1/2/3** fuera
-  de batalla: (1) Kenney tree_detailed/fat/oak re-teñidos
-  oliva/lima/esmeralda + tronco café; (2) Quaternius CommonTree 1-3
-  (**Stylized Nature MegaKit** Standard, CC0 verificado contra su
-  License.txt, hojas oliva y corteza café de fábrica; gltf→glb
-  autocontenido con gltf-pipeline, texturas 256²/normales 64², ~0.5 MB
-  c/u, `baseScale ~0.5` porque miden 7-9 u de alto); (3) bosque mixto.
-- `TreePreview` es TEMPORAL: al elegir, hornear el set ganador como
-  constante de Scenery, borrar la carpeta y limpiar de assets.js/disco
-  los modelos que pierdan (tree_default/pineTallA/simple ya no los usa
-  nadie si no gana un set que los incluya — hoy ninguno los incluye).
+**✅ Colisión con props** (`444bc7d`, TDD 8 tests red→green):
+`Logic/collision.js` puro — `pushOutOfObstacles` empuja fuera de
+círculos `{x, z, radius}` conservando la dirección radial (el jugador
+RESBALA por el contorno, no frena en seco). Scenery publica un círculo
+por prop (`collisionRadius` por tipo × variación del spot — troncos
+finos ~0.4-0.45, rocas 0.9); World los inyecta con
+`player.setObstacles()` (el Player nace antes que Scenery). Solo el
+jugador colisiona; los jefes en persecución atraviesan props (aceptado
+por ahora).
 
-**⏭️ Tras la elección de árboles + playtest de rendimiento
-(`npm run dev:debug` → F → agroar varios jefes; ojo: los Quaternius
-tienen bastantes más vértices que los Kenney): Paso 2 (audio CC0) →
-3 (pantallas/identidad: título "Batallas del Imperio Agéntico" en
-index.html, favicon propio, créditos) → 4 (NOTICE + credits.json
-validado — incluir Kenney Nature Kit, Quaternius MegaKit y el cubemap
-Apache-2.0 del template) → 5 (build + deploy JUNTOS, push solo con
-confirmación explícita de Charly comando a comando).**
+**🔶 PENDIENTE — mini-plan "Expansión del mundo" presentado a Charly,
+ESPERANDO su aprobación antes de escribir código.** Alcance pedido:
+terreno con elevación real caminable (rompe el supuesto y=0 de
+movimiento/cámara), casas decorativas, y mapa más grande vía **anillo de
+exploración NUEVO más allá de r=40** SIN tocar los anillos de combate
+10/25/40 ya balanceados (propuesta de Charly). Fuera de alcance
+explícito: caballos/monturas. NO implementar nada de esto sin el visto
+bueno al mini-plan.
+
+**⏭️ Pendientes de Fase 5 tras la expansión (o en paralelo si Charly
+prioriza): playtest de rendimiento (`npm run dev:debug` → F → agroar
+varios jefes; los Quaternius tienen más vértices que los Kenney) →
+Paso 2 (audio CC0) → 3 (pantallas/identidad: título "Batallas del
+Imperio Agéntico" en index.html, favicon propio, créditos) → 4 (NOTICE +
+credits.json validado — incluir Kenney Nature Kit, Quaternius MegaKit y
+el cubemap Apache-2.0 del template) → 5 (build + deploy JUNTOS, push
+solo con confirmación explícita de Charly comando a comando).**
 
 ---
 
