@@ -1,0 +1,79 @@
+[
+  {
+    "nombre": "Three.js Game Development Template",
+    "autor": "SahilK-027",
+    "licencia": "Apache-2.0",
+    "fuente": "https://github.com/SahilK-027/threejs-gamedev-template",
+    "uso": "Motor base del juego (código) y cubemap del environment map. Aviso completo en NOTICE."
+  },
+  {
+    "nombre": "KayKit Character Pack: Adventurers",
+    "autor": "Kay Lousberg",
+    "licencia": "CC0",
+    "fuente": "https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0",
+    "uso": "Los 4 avatares jugables: Caballero, Bárbaro, Maga y Pícara (con sus miniaturas)."
+  },
+  {
+    "nombre": "KayKit Character Pack: Skeletons",
+    "autor": "Kay Lousberg",
+    "licencia": "CC0",
+    "fuente": "https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Skeletons-1.0",
+    "uso": "Los 10 jefes esqueleto del Imperio Agéntico."
+  },
+  {
+    "nombre": "KayKit Medieval Hexagon Pack",
+    "autor": "Kay Lousberg",
+    "licencia": "CC0",
+    "fuente": "https://kaylousberg.itch.io/kaykit-medieval-hexagon",
+    "uso": "Casas de la aldea, taberna, pozo, molino, props de vestido y plantas del estanque."
+  },
+  {
+    "nombre": "Kenney Fantasy Town Kit",
+    "autor": "Kenney",
+    "licencia": "CC0",
+    "fuente": "https://kenney.nl/assets/fantasy-town-kit",
+    "uso": "Cercas y faroles de la placita y la carreta decorativa."
+  },
+  {
+    "nombre": "Kenney Nature Kit",
+    "autor": "Kenney",
+    "licencia": "CC0",
+    "fuente": "https://kenney.nl/assets/nature-kit",
+    "uso": "Árbol frondoso (re-teñido lima) y rocas del mundo."
+  },
+  {
+    "nombre": "Quaternius Stylized Nature MegaKit",
+    "autor": "Quaternius",
+    "licencia": "CC0",
+    "fuente": "https://quaternius.itch.io/stylized-nature-megakit",
+    "uso": "Árboles CommonTree del bosque mixto."
+  },
+  {
+    "nombre": "Kenney Impact Sounds",
+    "autor": "Kenney",
+    "licencia": "CC0",
+    "fuente": "https://kenney.nl/assets/impact-sounds",
+    "uso": "Golpes del combate (puños, placas, huesos contra el suelo)."
+  },
+  {
+    "nombre": "Kenney Interface Sounds",
+    "autor": "Kenney",
+    "licencia": "CC0",
+    "fuente": "https://kenney.nl/assets/interface-sounds",
+    "uso": "Sonidos de interfaz: respuestas, clicks, avisos."
+  },
+  {
+    "nombre": "Kenney RPG Audio",
+    "autor": "Kenney",
+    "licencia": "CC0",
+    "fuente": "https://kenney.nl/assets/rpg-audio",
+    "uso": "Carácter medieval: swing del arma, telegraph, crujidos de esqueleto."
+  },
+  {
+    "nombre": "Kenney Music Jingles",
+    "autor": "Kenney",
+    "licencia": "CC0",
+    "fuente": "https://kenney.nl/assets/music-jingles",
+    "uso": "Jingles de victoria, derrota, retirada y Maestro del Imperio."
+  }
+]

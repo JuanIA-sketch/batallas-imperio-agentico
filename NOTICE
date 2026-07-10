@@ -9,7 +9,14 @@ Este producto incluye código derivado de:
   Licenciado bajo Apache License, Version 2.0
   http://www.apache.org/licenses/LICENSE-2.0
 
+Del template se conserva también el cubemap del environment map
+(public/assets/textures/environmentMap/), cubierto por la misma licencia
+Apache-2.0.
+
 Los modelos de ejemplo del template original (Jade y Nix, CC-BY-4.0 de
 Matt Alexander) fueron eliminados de este proyecto y NO se distribuyen
 con él. Todos los assets 3D, texturas y audio propios de este juego son
-CC0 y se documentan en public/assets/.
+CC0 y se documentan en public/assets/ (LICENSE.md por carpeta) y en
+src/content/credits.json — la fuente única de los créditos en juego,
+validada en código (src/Game/Logic/creditsValidation.js: solo se admiten
+CC0 y Apache-2.0).
