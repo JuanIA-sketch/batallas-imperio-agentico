@@ -8,10 +8,9 @@
 - **Atribución**: NO obligatoria (se acredita en los créditos del juego
   por cortesía).
 
-Archivos usados (3 de los 68 modelos de la versión Standard):
+Archivos usados (2 de los 68 modelos de la versión Standard):
 
 - `CommonTree_1.glb`
-- `CommonTree_2.glb`
 - `CommonTree_3.glb`
 
 Modificaciones (permitidas por CC0): los `.gltf` originales se
