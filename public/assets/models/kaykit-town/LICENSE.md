@@ -9,18 +9,20 @@
 - **Atribución**: NO obligatoria (se acredita en los créditos del juego
   por cortesía).
 
-Archivos usados (5 de los edificios de la versión FREE):
+Archivos usados (5 edificios + 6 props de decoración de la versión FREE):
 
 - `building_home_A_red.glb`
 - `building_home_B_red.glb`
 - `building_tavern_red.glb`
 - `building_well_red.glb`
 - `building_windmill_red.glb`
+- `barrel.glb` · `crate_A_big.glb` · `crate_open.glb` · `sack.glb` ·
+  `resource_lumber.glb` · `wheelbarrow.glb` (vestido de la aldea)
 
 Modificaciones (permitidas por CC0): los `.gltf` originales
-(`Assets/gltf/buildings/red/`) se empaquetaron como `.glb`
-autocontenidos con `gltf-pipeline` (atlas `hexagons_medieval.png`
-embebido, 15 KB).
+(`Assets/gltf/buildings/red/` y `Assets/gltf/decoration/props/`) se
+empaquetaron como `.glb` autocontenidos con `gltf-pipeline` (atlas
+`hexagons_medieval.png` embebido, 15 KB).
 
 Verificado contra el `License.txt` incluido en el zip oficial
 (`KayKit_Medieval_Hexagon_Pack_1.0_FREE`): "License: (Creative Commons

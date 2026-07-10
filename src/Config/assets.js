@@ -96,6 +96,54 @@ const ASSETS = [
     type: 'gltfModel',
     path: '/assets/models/kaykit-town/building_windmill_red.glb',
   },
+  // Vestido de la aldea: props KayKit hexagon (mismo LICENSE.md de
+  // kaykit-town) + cercas/farol/carreta del Kenney Fantasy Town Kit
+  // (CC0 — ver models/fantasy-town/LICENSE.md)
+  {
+    id: 'kaykitBarrel',
+    type: 'gltfModel',
+    path: '/assets/models/kaykit-town/barrel.glb',
+  },
+  {
+    id: 'kaykitCrateBig',
+    type: 'gltfModel',
+    path: '/assets/models/kaykit-town/crate_A_big.glb',
+  },
+  {
+    id: 'kaykitCrateOpen',
+    type: 'gltfModel',
+    path: '/assets/models/kaykit-town/crate_open.glb',
+  },
+  {
+    id: 'kaykitSack',
+    type: 'gltfModel',
+    path: '/assets/models/kaykit-town/sack.glb',
+  },
+  {
+    id: 'kaykitLumber',
+    type: 'gltfModel',
+    path: '/assets/models/kaykit-town/resource_lumber.glb',
+  },
+  {
+    id: 'kaykitWheelbarrow',
+    type: 'gltfModel',
+    path: '/assets/models/kaykit-town/wheelbarrow.glb',
+  },
+  {
+    id: 'ftFence',
+    type: 'gltfModel',
+    path: '/assets/models/fantasy-town/fence.glb',
+  },
+  {
+    id: 'ftLantern',
+    type: 'gltfModel',
+    path: '/assets/models/fantasy-town/lantern.glb',
+  },
+  {
+    id: 'ftCart',
+    type: 'gltfModel',
+    path: '/assets/models/fantasy-town/cart.glb',
+  },
   {
     id: 'natureRockA',
     type: 'gltfModel',
