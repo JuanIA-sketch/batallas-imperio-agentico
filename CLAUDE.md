@@ -245,34 +245,54 @@ decisión de Charly) → pantallas/identidad → NOTICE/licencias (con
 obligatorio** (primera fase donde aplica la regla de oro: el repo AÚN no
 tiene remoto).
 
-**✅ Paso 1 — ambiente visual** (`359f4c5` scatter · `dc86469` ambiente):
+**🔶 Paso 1 — ambiente visual: ARQUITECTURA HECHA, DIRECCIÓN DE ARTE POR
+CORREGIR** (`359f4c5` scatter · `dc86469` ambiente):
 
-- **Cielo procedural** (`Sky.class`): skydome con gradiente propio
-  (cénit índigo `#1c1a2e` → horizonte púrpura `#4a3d6b`), shader mínimo
-  con `fog:false`, radio 90 (< far 100 de la cámara), sigue a la cámara.
-  Cero assets externos. La **niebla cambió de COLOR** (negro → horizonte
-  del cielo) pero **NO de distancias** (15/60, calibradas contra los
-  anillos de jefes en Fase 2 — no tocar).
-- **Suelo** (`Floor.class`): textura procedural de pradera nocturna
-  (CanvasTexture 256², manchas de musgo, tile sin costuras, repeat 12)
-  sobre el MISMO plano 100×100 en y=0 que asumen movimiento y batallas.
-- **Props** (`Scenery.class` + `Logic/scatter.js` TDD 7 tests): 36
-  árboles/rocas del **Kenney Nature Kit v2.1 (CC0 verificado**, 6 GLB de
-  329, `public/assets/models/nature/LICENSE.md`) con rng sembrado —
-  layout idéntico en cada carga. Spawn y áreas de batalla despejadas
-  (radio × escala del jefe); decorativos (sin colisiones de mundo).
-  Diales visuales: `PROP_KINDS[].baseScale`, `PROP_COUNT`.
-- Pendiente del ojo de Charly: **playtest visual + de RENDIMIENTO**
-  (`npm run dev:debug` → F → agroar varios jefes) antes del Paso 2.
-- Nota de licencias para el Paso 4: el `environmentMap` cubemap viene
-  del repo del template (Apache-2.0 → cubierto por esa licencia);
-  documentarlo en créditos.
+Lo hecho técnicamente (esto NO se rehace, es la base sobre la que se
+corrige la paleta):
 
-**⏭️ Después del playtest: Paso 2 (audio CC0) → 3 (pantallas/identidad:
-título "Batallas del Imperio Agéntico" en index.html, favicon propio,
-créditos) → 4 (NOTICE + credits.json validado) → 5 (build + deploy
-JUNTOS, push solo con confirmación explícita de Charly comando a
-comando).**
+- **Cielo procedural** (`Sky.class`): skydome con gradiente por shader
+  propio, `fog:false`, radio 90 (< far 100 de la cámara), sigue a la
+  cámara. Cero assets externos. Colores en `SKY_TOP_COLOR` /
+  `SKY_HORIZON_COLOR` (exportados; la niebla usa el del horizonte).
+- **Niebla recoloreada acorde al horizonte** — las DISTANCIAS (15/60)
+  quedaron intactas: siguen calibradas contra los anillos de jefes de
+  Fase 2. No tocarlas en la corrección de paleta.
+- **Suelo** (`Floor.class`): textura procedural (CanvasTexture 256²,
+  manchas, tile sin costuras, repeat 12) sobre el MISMO plano 100×100 en
+  y=0 que asumen movimiento y batallas. Paleta en `BASE_COLOR` /
+  `BLOTCH_COLORS`.
+- **Dispersión de props** (`Scenery.class` + `Logic/scatter.js`, TDD 7
+  tests): 36 árboles/rocas con rng SEMBRADO (layout determinista), spawn
+  y áreas de batalla despejadas (radio × escala del jefe). Diales:
+  `PROP_KINDS[].baseScale`, `PROP_COUNT`.
+- **Auditoría de licencias del Kenney Nature Kit v2.1 documentada**:
+  CC0 verificado contra su License.txt oficial, 6 GLB de 329,
+  `public/assets/models/nature/LICENSE.md`. Nota para el Paso 4: el
+  `environmentMap` cubemap viene del repo del template (Apache-2.0 →
+  cubierto); documentarlo en créditos.
+
+**❌ PENDIENTE — corrección de dirección de arte (playtest de Charly,
+capturas contra las referencias del brief):** la paleta elegida (cielo
+crepuscular índigo/púrpura, suelo verde oscuro/musgo, árboles azul-teal
+fríos) NO coincide con la referencia original del brief — low-poly
+estilo *A Short Hike*: **día, cálido, colorido, saturado**. Hay que
+rehacer la paleta hacia un ambiente diurno y vibrante SIN rehacer la
+arquitectura (skydome, textura procedural, dispersión): son constantes
+de color + probablemente ajuste de iluminación (Lighting usa
+directionales 0x777777 — tono/intensidad entran en la corrección).
+
+**🚨 REGLA PARA LA PRÓXIMA SESIÓN**: mostrar a Charly **2-3 combinaciones
+de cielo+suelo+iluminación** (capturas o toggles en vivo) y que ÉL elija
+ANTES de comprometerse a una sola — ya se falló una vez adivinando la
+paleta sin confirmar primero. No repetir.
+
+**⏭️ Después de la corrección de arte + playtest de rendimiento
+(`npm run dev:debug` → F → agroar varios jefes): Paso 2 (audio CC0) →
+3 (pantallas/identidad: título "Batallas del Imperio Agéntico" en
+index.html, favicon propio, créditos) → 4 (NOTICE + credits.json
+validado) → 5 (build + deploy JUNTOS, push solo con confirmación
+explícita de Charly comando a comando).**
 
 ---
 
