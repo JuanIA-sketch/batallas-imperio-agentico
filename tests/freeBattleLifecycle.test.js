@@ -43,8 +43,10 @@ function makeStubs() {
   const player = {
     player: { position: { x: 0, y: 0, z: 2 } },
     faceTowards: vi.fn(),
+    resetToIdle: vi.fn(),
     playBattleClip: vi.fn((name, opts = {}) => opts.onFinish?.()),
   };
+  const endScreen = { show: vi.fn(), hide: vi.fn() };
   const npcA = makeNpc(BOSS_A, 0, 0);
   const npcB = makeNpc(BOSS_B, 6, 0);
   const npcC = makeNpc(BOSS_C, 60, 0);
@@ -62,7 +64,7 @@ function makeStubs() {
     showOutcome: vi.fn(),
   };
   const world = { game, player, bosses: [npcA, npcB, npcC] };
-  return { game, player, npcA, npcB, npcC, ui, world };
+  return { game, player, npcA, npcB, npcC, ui, endScreen, world };
 }
 
 describe('agro múltiple — ciclo de vida headless con 3 jefes', () => {
@@ -107,7 +109,11 @@ describe('agro múltiple — ciclo de vida headless con 3 jefes', () => {
       removeEventListener: vi.fn(),
     });
     stubs = makeStubs();
-    system = new FreeBattleSystem({ world: stubs.world, ui: stubs.ui });
+    system = new FreeBattleSystem({
+      world: stubs.world,
+      ui: stubs.ui,
+      endScreen: stubs.endScreen,
+    });
   });
 
   afterEach(() => {
@@ -198,22 +204,39 @@ describe('agro múltiple — ciclo de vida headless con 3 jefes', () => {
     expect(system.duels.get('b').state.bossHp).toBe(3); // el cercano, intacto
   });
 
-  it('PLAYER DOWN con varios: 3 golpes de cualquier combinación; todos a su puesto', () => {
+  it('PLAYER DOWN: pantalla de derrota visible (reutilizada del modo educativo) que ESPERA tu botón', () => {
     system.start(BOSS_A, stubs.npcA);
     stubs.player.player.position.x = 6;
     stubs.player.player.position.z = 1;
     system.update(); // agroa B; el jugador se queda quieto entre ambos
 
-    const ended = framesUntil(() => stubs.game.battleActive === false);
-    expect(ended).toBe(true);
+    // Los 3 golpes llegan y aparece la pantalla de derrota (no un cierre mudo)
+    const shown = framesUntil(() => stubs.endScreen.show.mock.calls.length > 0);
+    expect(shown).toBe(true);
+    expect(system.session.phase).toBe('playerDown');
+    const options = stubs.endScreen.show.mock.calls[0][0];
+    expect(options.title).toBeTruthy();
+    expect(options.buttonText).toBeTruthy();
+    // La sesión NO se disuelve sola: espera la decisión del jugador
+    frames(5000);
+    expect(stubs.game.battleActive).toBe(true);
+
+    // Botón de reinicio: levanta al jugador, libera todo y devuelve el control
+    options.onAction();
+    expect(stubs.endScreen.hide).toHaveBeenCalled();
+    expect(stubs.player.resetToIdle).toHaveBeenCalled();
+    expect(stubs.game.battleActive).toBe(false);
     expect(stubs.game.freeBattleActive).toBe(false);
     expect(system.session).toBeNull();
     expect(system.duels.size).toBe(0);
-    expect(stubs.ui.showOutcome).toHaveBeenCalledWith('playerDown');
     // Todos de vuelta en sus puestos de guardia
     expect(stubs.npcA.model.position.x).toBe(0);
     expect(stubs.npcB.model.position.x).toBe(6);
     expect(stubs.ui.close).toHaveBeenCalled();
+
+    // Y la siguiente cacería arranca con el aguante restaurado a 3
+    system.start(BOSS_A, stubs.npcA);
+    expect(system.session.playerHp).toBe(3);
   });
 
   it('CACERÍA LIMPIADA: KO del último jefe cierra la sesión con su mensaje', () => {

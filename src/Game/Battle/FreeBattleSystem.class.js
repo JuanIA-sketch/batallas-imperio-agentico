@@ -69,11 +69,14 @@ const ZONE_OPENING_COLOR = 0x46e07a;
  * Jamás se llama a defeatBoss/saveDefeated/loseLife, con 1 o con 10 jefes.
  */
 export default class FreeBattleSystem {
-  constructor({ world, ui = null }) {
+  constructor({ world, ui = null, endScreen = null }) {
     this.world = world;
     this.game = world.game;
     // ui inyectable: el test de ciclo de vida corre headless (sin DOM)
     this.ui = ui ?? new FreeBattleUI();
+    // Pantalla final COMPARTIDA con el modo educativo (EndScreenUI),
+    // inyectada desde World — importar Hud arrastraría gameProgress.
+    this.endScreen = endScreen;
     this.session = null;
     this.duels = new Map(); // bossId → { state, npc, zone, home, timers… }
     this.aggroBlockedUntil = new Map(); // bossId → fin de su calma post-KO
@@ -392,7 +395,11 @@ export default class FreeBattleSystem {
     });
   }
 
-  /** El jugador cae… sin perder vidas globales: todos se retiran. */
+  /**
+   * El jugador cae… sin perder vidas globales: los jefes se burlan, el
+   * jugador queda tendido y la pantalla de derrota (la misma del modo
+   * educativo) ESPERA su botón — nada de cierres mudos.
+   */
   onPlayerDown() {
     for (const entry of this.duels.values()) {
       this.clearDuelTimers(entry);
@@ -404,8 +411,25 @@ export default class FreeBattleSystem {
     this.ui.showOutcome('playerDown');
     this.world.player.playBattleClip(CLIPS.playerKnockdown.name, {
       fallbackName: CLIPS.playerKnockdown.fallbackName,
+      returnToIdle: false, // tendido hasta que pulses el botón
+      onFinish: () => {
+        this.endScreen?.show({
+          title: '💫 Te han tumbado',
+          message:
+            'Los guardianes agotaron tu aguante… pero esto era entrenamiento: tus vidas siguen intactas y tu progreso no se toca. Se recomponen y vuelven a sus puestos.',
+          buttonText: 'Levantarte y seguir',
+          onAction: () => this.recoverFromKnockout(),
+        });
+      },
     });
-    this.endTimer = setTimeout(() => this.endSession(), OUTCOME_MS);
+  }
+
+  /** Botón de la derrota: el jugador se levanta donde cayó, la cacería se
+   *  disuelve (duelos liberados) y el control de movimiento vuelve. */
+  recoverFromKnockout() {
+    this.endScreen?.hide();
+    this.world.player.resetToIdle();
+    this.endSession();
   }
 
   /** Saca a un jefe de la cacería (KO o leash): vuelve a su puesto de
