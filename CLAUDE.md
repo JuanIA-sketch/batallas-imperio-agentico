@@ -413,14 +413,35 @@ por paso.
   con props no existe), oclusión cámara-colina (raycast solo si el
   playtest lo pide).
 
-**⏭️ Pendientes de Fase 5 tras la expansión (o en paralelo si Charly
-prioriza): playtest de rendimiento (`npm run dev:debug` → F → agroar
-varios jefes; los Quaternius tienen más vértices que los Kenney) →
-Paso 2 (audio CC0) → 3 (pantallas/identidad: título "Batallas del
-Imperio Agéntico" en index.html, favicon propio, créditos) → 4 (NOTICE +
-credits.json validado — incluir Kenney Nature Kit, Quaternius MegaKit y
-el cubemap Apache-2.0 del template) → 5 (build + deploy JUNTOS, push
-solo con confirmación explícita de Charly comando a comando).**
+**✅ Paso 2 — Audio CC0 COMPLETO (mapeo aprobado por Charly, PENDIENTE
+su escucha en npm run dev):** `830fde3` base · `42dd779` educativo/UI ·
+`93a60e6` batalla libre. 36 ogg (405KB) de los 4 packs Kenney (Impact/
+Interface/RPG Audio/Music Jingles), CC0 verificado contra los 4
+License.txt → `public/assets/audio/LICENSE.md`. Sin BGM ni ambiente
+continuo. Arquitectura: `Config/soundMap.js` (SOLO datos: evento →
+{variants, category, volume} — **el ajuste post-escucha se hace ahí**,
+especialmente los jingles PIZZI/SAX elegidos sin audición previa) +
+`Utils/SoundBoard.class` (punto único `game.sounds.play('clave')`) +
+`Logic/soundVariants.js` puro (pickVariant TDD 4 tests: rotación
+anti-fatiga que jamás repite la variante anterior). Jerarquía sonora:
+arcade < victoria educativa (PIZZI07) < Maestro (SAX16). Jingles por
+categoría 'narration' (volumen independiente en AudioSettingsUI).
+Anti-pisado (preocupación explícita de Charly): victoria suena tras el
+fatality (~2s del último punch), cleared tras el Awaken (~3s del KO),
+gameOver/playerDown CON su pantalla (~2s del golpe). En batalla libre
+`game.sounds` llega por el game inyectado con `?.` (aislamiento y
+stubs headless intactos). Detalle: RPG Audio no trae "swish" — el
+swing rota knifeSlice/knifeSlice2. El avatar suena al nacer el juego
+(su click es anterior al AudioManager).
+
+**⏭️ Pendientes de Fase 5: escucha de audio de Charly (ajustes en
+soundMap.js) + re-playtest paso 6 de la Expansión → Paso 3
+(pantallas/identidad: título "Batallas del Imperio Agéntico" en
+index.html, favicon propio, créditos) → 4 (NOTICE + credits.json
+validado — incluir Nature Kit, Quaternius MegaKit, KayKit Medieval
+Hexagon, Fantasy Town Kit, los 4 packs de audio Kenney y el cubemap
+Apache-2.0 del template) → 5 (build + deploy JUNTOS, push solo con
+confirmación explícita de Charly comando a comando).**
 
 ---
 
