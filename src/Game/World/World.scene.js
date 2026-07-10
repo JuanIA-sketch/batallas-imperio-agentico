@@ -4,6 +4,7 @@ import Floor from './Components/Floor/Floor.class';
 import Sky, { SKY_HORIZON_COLOR } from './Components/Sky/Sky.class';
 import Scenery from './Components/Scenery/Scenery.class';
 import Lighting from './Components/Lighting/Lighting.class';
+import ArtPreview from './Components/ArtPreview/ArtPreview.class';
 import Player from '../Entities/Player.class';
 import BossNPC from '../Entities/BossNPC.class';
 import GizmoHelper from '../Utils/GizmoHelper.class';
@@ -47,6 +48,16 @@ export default class World {
     this.scenery = new Scenery(this.bossPositions, this.bossScaleById);
 
     this.lighting = new Lighting({ helperEnabled: false });
+
+    // Preview de dirección de arte (TEMPORAL, Fase 5.1): aplica la primera
+    // paleta diurna candidata y alterna con 1/2/3. Al elegir una se hornea
+    // y esta línea desaparece junto con la carpeta ArtPreview.
+    this.artPreview = new ArtPreview({
+      game: this.game,
+      sky: this.sky,
+      floor: this.floor,
+      lighting: this.lighting,
+    });
 
     // Setup gizmo if debug mode is enabled
     if (this.game.isDebugEnabled) {
@@ -176,6 +187,7 @@ export default class World {
 
   update() {
     this.sky.update(); // el domo sigue a la cámara
+    this.artPreview.update(); // teclas 1/2/3: alternar paleta candidata
     this.player.update();
     for (const boss of this.bosses) {
       boss.update();

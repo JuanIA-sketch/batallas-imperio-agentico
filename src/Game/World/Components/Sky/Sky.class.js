@@ -61,6 +61,17 @@ export default class Sky {
     this.game.scene.add(this.dome);
   }
 
+  /**
+   * Recolorea el gradiente en vivo (preview de dirección de arte, Fase 5).
+   * Quien llame debe recolorear también la niebla con `horizon` para
+   * conservar la fusión suelo-cielo sin costura.
+   */
+  setPalette({ top, horizon }) {
+    const uniforms = this.dome.material.uniforms;
+    uniforms.topColor.value.set(top);
+    uniforms.bottomColor.value.set(horizon);
+  }
+
   /** El domo sigue a la cámara: nadie llega jamás al "borde del cielo". */
   update() {
     const cam = this.game.camera.cameraInstance.position;

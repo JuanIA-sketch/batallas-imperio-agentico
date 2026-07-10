@@ -48,6 +48,24 @@ export default class Lighting {
     }
   }
 
+  /**
+   * Recolorea las tres direccionales en vivo (preview de arte, Fase 5).
+   * `key.position` mueve el sol (más alto = mediodía, más bajo = tarde);
+   * la cámara de sombras no depende de la posición normalizada, así que
+   * el cambio es seguro.
+   */
+  setPalette({ key, fill, back }) {
+    this.keyLight.color.set(key.color);
+    this.keyLight.intensity = key.intensity;
+    if (key.position) {
+      this.keyLight.position.set(...key.position);
+    }
+    this.fillLight.color.set(fill.color);
+    this.fillLight.intensity = fill.intensity;
+    this.backLight.color.set(back.color);
+    this.backLight.intensity = back.intensity;
+  }
+
   setEnvironmentMapInstance() {
     this.environmentMap = {
       intensity: 2.0,
