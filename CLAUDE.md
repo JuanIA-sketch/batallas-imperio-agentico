@@ -178,6 +178,15 @@ todos HECHOS. Fase 3 CERRADA con 205 tests verdes:**
        `3a8ab38` ritmo agresivo: `BOSS_RECOVERY` 900–1800 → **500–1000
        ms** — el cuello del ritmo era la recuperación, no el telegraph.
        El agro automático por proximidad quedó CONFIRMADO en playtest.
+     - **Pantalla de derrota (`710be11` + `2c69911`)**: el playerDown
+       cerraba la sesión en silencio. La pantalla final del modo
+       educativo se extrajo a `UI/EndScreenUI.class.js` (sin imports;
+       Hud la delega con su API intacta y World crea UNA instancia
+       compartida, INYECTADA en FreeBattleSystem — importar Hud
+       arrastraría gameProgress). Al caer: knockdown clavado → pantalla
+       "💫 Te han tumbado" con botón "Levantarte y seguir" que espera
+       (sin cierre mudo), levanta al jugador donde cayó, libera los
+       duelos y restaura control y aguante (3) para la siguiente.
    - **PENDIENTE (iteración futura)**: un solo patrón de ataque
      (círculo centrado en el jefe). Conos, embestidas y patrones
      múltiples quedan documentados como siguiente paso del modo.
