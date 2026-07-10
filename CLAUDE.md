@@ -48,7 +48,7 @@ npm run build        # build de producción (dist/)
 npm test             # correr tests una vez (npm run test:watch = modo watch)
 ```
 
-## Estado del proyecto (actualizado: Fase 4 completa, 9-jul-2026)
+## Estado del proyecto (actualizado: Fase 5 en curso, 9-jul-2026)
 
 # ✅ Fase 3: Sistema de Batalla — COMPLETA
 
@@ -236,9 +236,43 @@ Fase 3: el contenido cambió, no la estructura de tests).
 
 ---
 
-**⏭️ Siguiente: Fase 5 — pulido y publicación.** Audio CC0, pantallas
-finales, NOTICE final, y publicación (deploy Vercel + repo, **push manual
-solo con confirmación de Charly**).
+# 🔶 Fase 5: Pulido y publicación — EN CURSO
+
+Mini-plan aprobado por Charly (orden 1→5): ambiente visual → audio CC0
+(Kenney: Impact/Interface/RPG Audio/Music Jingles; **sin BGM por ahora**,
+decisión de Charly) → pantallas/identidad → NOTICE/licencias (con
+`credits.json` + validador TDD) → build final y **deploy con checkpoint
+obligatorio** (primera fase donde aplica la regla de oro: el repo AÚN no
+tiene remoto).
+
+**✅ Paso 1 — ambiente visual** (`359f4c5` scatter · `dc86469` ambiente):
+
+- **Cielo procedural** (`Sky.class`): skydome con gradiente propio
+  (cénit índigo `#1c1a2e` → horizonte púrpura `#4a3d6b`), shader mínimo
+  con `fog:false`, radio 90 (< far 100 de la cámara), sigue a la cámara.
+  Cero assets externos. La **niebla cambió de COLOR** (negro → horizonte
+  del cielo) pero **NO de distancias** (15/60, calibradas contra los
+  anillos de jefes en Fase 2 — no tocar).
+- **Suelo** (`Floor.class`): textura procedural de pradera nocturna
+  (CanvasTexture 256², manchas de musgo, tile sin costuras, repeat 12)
+  sobre el MISMO plano 100×100 en y=0 que asumen movimiento y batallas.
+- **Props** (`Scenery.class` + `Logic/scatter.js` TDD 7 tests): 36
+  árboles/rocas del **Kenney Nature Kit v2.1 (CC0 verificado**, 6 GLB de
+  329, `public/assets/models/nature/LICENSE.md`) con rng sembrado —
+  layout idéntico en cada carga. Spawn y áreas de batalla despejadas
+  (radio × escala del jefe); decorativos (sin colisiones de mundo).
+  Diales visuales: `PROP_KINDS[].baseScale`, `PROP_COUNT`.
+- Pendiente del ojo de Charly: **playtest visual + de RENDIMIENTO**
+  (`npm run dev:debug` → F → agroar varios jefes) antes del Paso 2.
+- Nota de licencias para el Paso 4: el `environmentMap` cubemap viene
+  del repo del template (Apache-2.0 → cubierto por esa licencia);
+  documentarlo en créditos.
+
+**⏭️ Después del playtest: Paso 2 (audio CC0) → 3 (pantallas/identidad:
+título "Batallas del Imperio Agéntico" en index.html, favicon propio,
+créditos) → 4 (NOTICE + credits.json validado) → 5 (build + deploy
+JUNTOS, push solo con confirmación explícita de Charly comando a
+comando).**
 
 ---
 
