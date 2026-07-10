@@ -36,12 +36,18 @@ export default class Player {
     // Obstáculos sólidos del mundo (los inyecta World tras crear Scenery:
     // el Player nace antes que la escenografía).
     this.obstacles = [];
+    // Función de altura del terreno (la inyecta World; null = plano y=0)
+    this.terrainHeight = null;
 
     this.game.camera.setFollowTarget(this.player);
   }
 
   setObstacles(obstacles) {
     this.obstacles = obstacles;
+  }
+
+  setTerrainHeight(heightFn) {
+    this.terrainHeight = heightFn;
   }
 
   setModelInstance() {
@@ -181,6 +187,14 @@ export default class Player {
       this.player.position.x = resolved.x;
       this.player.position.z = resolved.z;
       this.player.rotation.y = computeFacingAngle(dir);
+    }
+    // Pisar el terreno SIEMPRE (también quieto: el toggle estético del
+    // relieve puede cambiar la altura bajo los pies).
+    if (this.terrainHeight) {
+      this.player.position.y = this.terrainHeight(
+        this.player.position.x,
+        this.player.position.z,
+      );
     }
     this.setAnimationState(state);
 

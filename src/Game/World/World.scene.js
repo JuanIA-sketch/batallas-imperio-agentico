@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import Game from '../Game.class';
-import Floor from './Components/Floor/Floor.class';
+import Terrain from './Components/Terrain/Terrain.class';
+import TerrainPreview from './Components/TerrainPreview/TerrainPreview.class';
 import Sky, { SKY_HORIZON_COLOR } from './Components/Sky/Sky.class';
+import { createTerrainHeight } from '../Logic/terrain.js';
 import Scenery from './Components/Scenery/Scenery.class';
 import Lighting from './Components/Lighting/Lighting.class';
 import Player from '../Entities/Player.class';
@@ -38,8 +40,20 @@ export default class World {
     // cielo (Fase 5): el suelo lejano se funde en el cielo sin costura.
     this.scene.fog = new THREE.Fog(SKY_HORIZON_COLOR, 15, 60);
     this.sky = new Sky();
-    this.floor = new Floor();
+    // Terreno con elevación (Expansión del mundo): meseta y=0 hasta r=50
+    // — los anillos de combate 10/25/40 + leash viven en plano, igual que
+    // siempre. El relieve empieza fuera.
+    this.terrain = new Terrain(createTerrainHeight());
     this.player = new Player();
+
+    // Checkpoint estético (TEMPORAL): teclas 1/2 = colinas suaves vs
+    // terrazas. Inyecta la función de altura en terreno, Player y cámara.
+    // Al elegir Charly: hornear el modo y borrar TerrainPreview.
+    this.terrainPreview = new TerrainPreview({
+      game: this.game,
+      terrain: this.terrain,
+      player: this.player,
+    });
     this.setBosses();
     // Escenografía tras setBosses: necesita las posiciones/escala de los
     // jefes para despejar sus áreas de batalla (y antes de Lighting, que
@@ -178,6 +192,7 @@ export default class World {
 
   update() {
     this.sky.update(); // el domo sigue a la cámara
+    this.terrainPreview.update(); // teclas 1/2: alternar estilo de relieve
     this.player.update();
     for (const boss of this.bosses) {
       boss.update();

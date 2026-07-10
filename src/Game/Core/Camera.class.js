@@ -28,6 +28,11 @@ export default class Camera {
     this._zoom = null;
     this._effectOffset = new THREE.Vector3();
 
+    // Muestreador de altura del terreno (lo inyecta World): la cámara
+    // nunca se hunde bajo una colina al descender el jugador.
+    this.terrainHeight = null;
+    this.terrainClearance = 0.35;
+
     this.setPerspectiveCameraInstance(fov, near, far);
     this.setOrbitControls();
   }
@@ -41,6 +46,10 @@ export default class Camera {
     this.followTarget = object3D;
     this.followOffset.copy(offset);
     this.controls.enablePan = false;
+  }
+
+  setTerrainHeight(heightFn) {
+    this.terrainHeight = heightFn;
   }
 
   /** Sacudida breve de cámara (impacto de golpe). */
@@ -127,6 +136,16 @@ export default class Camera {
     }
 
     this.controls.update();
+
+    // Clamp contra el terreno DESPUÉS de OrbitControls y ANTES de los
+    // efectos (que se revierten solos al frame siguiente): la cámara
+    // nunca queda bajo el suelo al orbitar/bajar colinas.
+    if (this.terrainHeight) {
+      const pos = this.cameraInstance.position;
+      const floorY = this.terrainHeight(pos.x, pos.z) + this.terrainClearance;
+      if (pos.y < floorY) pos.y = floorY;
+    }
+
     this.applyImpactEffects();
   }
 
