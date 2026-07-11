@@ -346,8 +346,24 @@ aprendizaje (SummaryUI + guard fuera-de-batalla + sonido idénticos a la
 tecla M, callback inyectado desde World — cero pantalla nueva). Se pinta
 al nacer (hidratado de localStorage) y se refresca en cada victoria.
 Convivencia con el panel de perseguidores de Batalla Libre: esquinas
-opuestas (left:20 vs right:20), no pueden superponerse. El hint de M
-bajó a top:90px para hacerle sitio.
+opuestas (left:20 vs right:20), no pueden superponerse.
+
+**✅ Indicador de ENTRENAMIENTO + sección en el resumen (pedido de
+Charly, 11-jul-2026):** segundo indicador "6/10 🛡️" bajo el educativo
+(`493a867` trainedBossIds/trainingKOs/trainingIndicatorText puros TDD ·
+`57ade90` HUD+resumen) — jefes distintos con ≥1 KO en Batalla Libre
+(espacio training de localProgress; el leash no cuenta). Diferenciación
+deliberada: escudo 🛡️ (ni 🗡️ educativo ni 💜 aguante — elegido sobre el
+⚔️ sugerido porque a tamaño HUD se confunde con 🗡️; cambiarlo es una
+línea en trainingIndicatorText), tono cian y borde PUNTEADO = "práctica,
+no progreso real". Columna izquierda: educativo top:54 → entrenamiento
+top:88 → hint M top:122; perseguidores siguen en la derecha, sin choque.
+Click = mismo resumen M (mismo callback/guard/sonido — la sección de
+entrenamiento en SummaryUI resultó trivial gracias a los getters
+inyectados): cabecera "· 🛡️ entrenamiento: N/10" y por jefe "🛡️ N KOs de
+entrenamiento" en cian, solo cuando hay datos. El refresco del HUD vive
+en el MISMO onTrainingKO de World que persiste el KO — el modo libre
+sigue sin conocer nada (freeModeIsolation verde).
 
 **⛔ DIFERIDO EXPLÍCITAMENTE — NO tocar aún:** sistema de login +
 progreso + ranking comunitario. Alcance ya definido (jefes derrotados
