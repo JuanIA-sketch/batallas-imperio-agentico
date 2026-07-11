@@ -365,6 +365,19 @@ entrenamiento" en cian, solo cuando hay datos. El refresco del HUD vive
 en el MISMO onTrainingKO de World que persiste el KO — el modo libre
 sigue sin conocer nada (freeModeIsolation verde).
 
+**✅ Diagnóstico pre-publicación (pedido de Charly, 11-jul-2026,
+`c8d9c81`):** LICENSE corregido — era el Apache-2.0 heredado del
+template; ahora MIT + Charly.marketing (brief) con el texto Apache
+conservado en LICENSE-APACHE-2.0 y NOTICE apuntando a ambos.
+package.json con identidad propia (batallas-imperio-agentico 1.0.0, MIT).
+Verificado: validador de créditos verde (11 packs, todos los usados),
+cero .env/secretos/rutas absolutas en tracked (los matches de "carlo"
+eran "tocarlo/modificarlo"), .gitignore cubre dist/logs/.env(*.local)/
+IDE. Autor de commits: Charly <juancharly.ia@gmail.com> (será público
+al pushear). ~19.3 MiB de pack, 206 archivos tracked, el mayor 4.75 MB
+(skeleton_warrior.glb). El brief fija el destino: repo público en
+JuanIA-sketch. Deploy sigue BLOQUEADO a confirmación explícita.
+
 **⛔ DIFERIDO EXPLÍCITAMENTE — NO tocar aún:** sistema de login +
 progreso + ranking comunitario. Alcance ya definido (jefes derrotados
 en modo educativo + % de preguntas correctas por jefe/tema + progreso
