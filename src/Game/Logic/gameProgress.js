@@ -41,3 +41,8 @@ export function isGameOver(progress) {
 export function isGameComplete(progress) {
   return progress.defeated.length >= TOTAL_BOSSES;
 }
+
+/** Texto del indicador compacto del HUD: "3/10 🗡️" (derrotados / total). */
+export function progressIndicatorText(progress) {
+  return `${progress.defeated.length}/${TOTAL_BOSSES} 🗡️`;
+}

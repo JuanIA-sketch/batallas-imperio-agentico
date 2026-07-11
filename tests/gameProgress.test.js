@@ -6,6 +6,7 @@ import {
   respawn,
   isGameOver,
   isGameComplete,
+  progressIndicatorText,
   TOTAL_BOSSES,
   STARTING_LIVES,
 } from '../src/Game/Logic/gameProgress.js';
@@ -117,5 +118,25 @@ describe('isGameComplete', () => {
 
   it('TOTAL_BOSSES es 10 (currículo del brief)', () => {
     expect(TOTAL_BOSSES).toBe(10);
+  });
+});
+
+describe('progressIndicatorText — indicador compacto del HUD', () => {
+  it('sin derrotados: 0 sobre el total', () => {
+    expect(progressIndicatorText(createProgress())).toBe(
+      `0/${TOTAL_BOSSES} 🗡️`,
+    );
+  });
+
+  it('refleja los derrotados acumulados', () => {
+    let p = createProgress({ defeated: ['umbral', 'escriba'] });
+    p = defeatBoss(p, 'centinela');
+    expect(progressIndicatorText(p)).toBe(`3/${TOTAL_BOSSES} 🗡️`);
+  });
+
+  it('derrotar al mismo jefe dos veces no infla la cuenta', () => {
+    let p = defeatBoss(createProgress(), 'umbral');
+    p = defeatBoss(p, 'umbral');
+    expect(progressIndicatorText(p)).toBe(`1/${TOTAL_BOSSES} 🗡️`);
   });
 });
