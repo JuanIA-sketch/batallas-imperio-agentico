@@ -339,6 +339,16 @@ login/backend/identidad — NO es el sistema de cuentas diferido).
   aciertos se muestra en el resumen M — si sobra, es una línea en
   SummaryUI.
 
+**✅ Indicador de progreso en el HUD (pedido de Charly, 11-jul-2026):**
+"3/10 🗡️" bajo los corazones (`035ac47` progressIndicatorText puro TDD ·
+`6141130` HUD). Clickeable = segunda puerta al MISMO resumen de
+aprendizaje (SummaryUI + guard fuera-de-batalla + sonido idénticos a la
+tecla M, callback inyectado desde World — cero pantalla nueva). Se pinta
+al nacer (hidratado de localStorage) y se refresca en cada victoria.
+Convivencia con el panel de perseguidores de Batalla Libre: esquinas
+opuestas (left:20 vs right:20), no pueden superponerse. El hint de M
+bajó a top:90px para hacerle sitio.
+
 **⛔ DIFERIDO EXPLÍCITAMENTE — NO tocar aún:** sistema de login +
 progreso + ranking comunitario. Alcance ya definido (jefes derrotados
 en modo educativo + % de preguntas correctas por jefe/tema + progreso
