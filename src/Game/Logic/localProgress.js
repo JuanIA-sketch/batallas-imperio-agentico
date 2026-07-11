@@ -134,6 +134,18 @@ export function defeatedBossIds(record) {
     .map(([bossId]) => bossId);
 }
 
+/** Ids de jefes DISTINTOS con al menos un KO de entrenamiento. */
+export function trainedBossIds(record) {
+  return Object.entries(record.training)
+    .filter(([, entry]) => entry.kos > 0)
+    .map(([bossId]) => bossId);
+}
+
+/** KOs de entrenamiento acumulados contra un jefe (0 sin datos). */
+export function trainingKOs(record, bossId) {
+  return record.training[bossId]?.kos ?? 0;
+}
+
 /** Estadísticas de respuestas de un jefe; percent null sin datos (no un 0). */
 export function answerStats(record, bossId) {
   const { answered, correct } = educationalEntry(record, bossId);

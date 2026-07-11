@@ -7,6 +7,7 @@ import {
   isGameOver,
   isGameComplete,
   progressIndicatorText,
+  trainingIndicatorText,
   TOTAL_BOSSES,
   STARTING_LIVES,
 } from '../src/Game/Logic/gameProgress.js';
@@ -138,5 +139,12 @@ describe('progressIndicatorText — indicador compacto del HUD', () => {
     let p = defeatBoss(createProgress(), 'umbral');
     p = defeatBoss(p, 'umbral');
     expect(progressIndicatorText(p)).toBe(`1/${TOTAL_BOSSES} 🗡️`);
+  });
+});
+
+describe('trainingIndicatorText — indicador de entrenamiento (Batalla Libre)', () => {
+  it('formatea el conteo sobre el total con 🛡️ (distinto del 🗡️ educativo)', () => {
+    expect(trainingIndicatorText(0)).toBe(`0/${TOTAL_BOSSES} 🛡️`);
+    expect(trainingIndicatorText(6)).toBe(`6/${TOTAL_BOSSES} 🛡️`);
   });
 });

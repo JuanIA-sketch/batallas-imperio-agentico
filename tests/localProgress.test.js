@@ -8,6 +8,8 @@ import {
   markBossDefeated,
   recordTrainingKO,
   defeatedBossIds,
+  trainedBossIds,
+  trainingKOs,
   answerStats,
   resetEducational,
 } from '../src/Game/Logic/localProgress.js';
@@ -145,6 +147,24 @@ describe('training — Batalla Libre aparte, sin mezclarse', () => {
     expect(record.training.herrero).toEqual({ kos: 2 });
     expect(record.educational).toEqual({});
     expect(defeatedBossIds(record)).toEqual([]);
+  });
+
+  it('trainedBossIds: jefes DISTINTOS con al menos un KO (repetir no suma)', () => {
+    let record = recordTrainingKO(emptyProgress(), 'herrero');
+    record = recordTrainingKO(record, 'herrero');
+    record = recordTrainingKO(record, 'memoria');
+    expect(trainedBossIds(record).sort()).toEqual(['herrero', 'memoria']);
+  });
+
+  it('trainedBossIds ignora el espacio educativo (derrotado ≠ entrenado)', () => {
+    const record = markBossDefeated(emptyProgress(), 'centinela');
+    expect(trainedBossIds(record)).toEqual([]);
+  });
+
+  it('trainingKOs: cuenta por jefe, 0 sin datos', () => {
+    const record = recordTrainingKO(emptyProgress(), 'herrero');
+    expect(trainingKOs(record, 'herrero')).toBe(1);
+    expect(trainingKOs(record, 'memoria')).toBe(0);
   });
 });
 

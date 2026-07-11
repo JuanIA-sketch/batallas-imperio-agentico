@@ -46,3 +46,12 @@ export function isGameComplete(progress) {
 export function progressIndicatorText(progress) {
   return `${progress.defeated.length}/${TOTAL_BOSSES} 🗡️`;
 }
+
+/**
+ * Texto del indicador de ENTRENAMIENTO: "6/10 🛡️" (jefes distintos con al
+ * menos un KO en Batalla Libre / total). Escudo, no espada: es práctica,
+ * no progreso real — que no se confundan a simple vista.
+ */
+export function trainingIndicatorText(trainedCount) {
+  return `${trainedCount}/${TOTAL_BOSSES} 🛡️`;
+}
