@@ -1,11 +1,11 @@
 /**
  * Persistencia ligera en sessionStorage (sobrevive a F5, muere al cerrar la
- * pestaña): el avatar elegido y los jefes derrotados. El respawn NO recarga
- * la página, pero esto protege el progreso ante una recarga manual.
+ * pestaña): SOLO el avatar elegido. Los jefes derrotados ya no viven aquí —
+ * pasaron al progreso local persistente (Utils/progressStore.js sobre
+ * localStorage), que sobrevive a cerrar el navegador.
  */
 
 const AVATAR_KEY = 'bia.avatarId';
-const DEFEATED_KEY = 'bia.defeated';
 
 export function loadAvatarId() {
   return sessionStorage.getItem(AVATAR_KEY);
@@ -13,17 +13,4 @@ export function loadAvatarId() {
 
 export function saveAvatarId(id) {
   sessionStorage.setItem(AVATAR_KEY, id);
-}
-
-export function loadDefeated() {
-  try {
-    const stored = JSON.parse(sessionStorage.getItem(DEFEATED_KEY));
-    return Array.isArray(stored) ? stored : [];
-  } catch {
-    return [];
-  }
-}
-
-export function saveDefeated(defeatedIds) {
-  sessionStorage.setItem(DEFEATED_KEY, JSON.stringify(defeatedIds));
 }

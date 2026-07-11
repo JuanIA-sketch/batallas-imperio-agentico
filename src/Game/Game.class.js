@@ -13,7 +13,8 @@ import VisibilityManager from './Managers/VisibilityManager.class';
 import KeyboardControls from './Input/Keyboard.class';
 import EventEmitter from './Utils/EventEmitter.class';
 import { createProgress } from './Logic/gameProgress.js';
-import { loadDefeated } from './Utils/sessionState.js';
+import { getProgress } from './Utils/progressStore.js';
+import { defeatedBossIds } from './Logic/localProgress.js';
 
 export default class Game {
   constructor(
@@ -35,9 +36,11 @@ export default class Game {
     // Bus de eventos del juego (encounter/encounterEnd).
     this.events = new EventEmitter();
 
-    // Progreso arcade global: vidas + jefes derrotados (hidratado desde
-    // sessionStorage para sobrevivir a un F5; el respawn no recarga nada).
-    this.progress = createProgress({ defeated: loadDefeated() });
+    // Progreso arcade global: vidas + jefes derrotados. Los derrotados se
+    // hidratan AUTOMÁTICAMENTE del progreso local persistente (localStorage
+    // de este navegador vía progressStore — sin login ni backend): abrir el
+    // juego recupera lo acumulado; primera vez = en blanco.
+    this.progress = createProgress({ defeated: defeatedBossIds(getProgress()) });
 
     // true mientras hay batalla: congela movimiento del jugador y detección
     // de encuentros, pero NO el render loop (las animaciones siguen vivas).

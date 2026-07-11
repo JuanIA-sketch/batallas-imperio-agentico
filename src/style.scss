@@ -696,6 +696,14 @@ canvas#three {
           line-height: 1.4;
         }
 
+        // % de aciertos acumulado (progreso local persistente)
+        .s-stats {
+          display: block;
+          margin-top: 2px;
+          font-size: 11px;
+          color: rgba(255, 255, 255, 0.4);
+        }
+
         &.done {
           border-color: rgba(125, 255, 154, 0.35);
           .s-name { color: #7dff9a; }

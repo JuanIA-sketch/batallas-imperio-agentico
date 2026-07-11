@@ -109,10 +109,14 @@ describe('agro múltiple — ciclo de vida headless con 3 jefes', () => {
       removeEventListener: vi.fn(),
     });
     stubs = makeStubs();
+    stubs.onTrainingKO = vi.fn();
     system = new FreeBattleSystem({
       world: stubs.world,
       ui: stubs.ui,
       endScreen: stubs.endScreen,
+      // Registro de KOs de entrenamiento (persistencia local): INYECTADO —
+      // el modo libre no conoce el store, solo avisa "tumbé a este".
+      onTrainingKO: stubs.onTrainingKO,
     });
   });
 
@@ -161,6 +165,23 @@ describe('agro múltiple — ciclo de vida headless con 3 jefes', () => {
     expect(stubs.ui.removeDuelRow).toHaveBeenCalledWith('b');
     expect(system.duels.has('a')).toBe(true); // A sigue en la cacería
     expect(stubs.game.battleActive).toBe(true);
+  });
+
+  it('KO DE ENTRENAMIENTO: cada caída avisa al callback inyectado con el id del jefe', () => {
+    system.start(BOSS_A, stubs.npcA);
+    swing(stubs.npcA, 3); // A (3 HP) cae
+
+    expect(stubs.onTrainingKO).toHaveBeenCalledTimes(1);
+    expect(stubs.onTrainingKO).toHaveBeenCalledWith('a');
+  });
+
+  it('KO DE ENTRENAMIENTO: el leash (huir) NO cuenta como jefe vencido', () => {
+    system.start(BOSS_A, stubs.npcA);
+    stubs.player.player.position.x = 40; // fuera del LEASH_RANGE de A
+    stubs.player.player.position.z = 40;
+    framesUntil(() => !system.duels.has('a'));
+
+    expect(stubs.onTrainingKO).not.toHaveBeenCalled();
   });
 
   it('LEASH INDIVIDUAL: alejarse de UN jefe lo libera; el pegado a ti sigue', () => {

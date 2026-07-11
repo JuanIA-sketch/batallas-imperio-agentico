@@ -69,9 +69,19 @@ const ZONE_OPENING_COLOR = 0x46e07a;
  * Jamás se llama a defeatBoss/saveDefeated/loseLife, con 1 o con 10 jefes.
  */
 export default class FreeBattleSystem {
-  constructor({ world, ui = null, endScreen = null, terrainHeight = null }) {
+  constructor({
+    world,
+    ui = null,
+    endScreen = null,
+    terrainHeight = null,
+    onTrainingKO = null,
+  }) {
     this.world = world;
     this.game = world.game;
+    // Registro de KOs de ENTRENAMIENTO, inyectado desde World como los
+    // demás colaboradores: este fichero ni siquiera conoce la persistencia
+    // (el aislamiento educativo/arcade llega hasta el guardado local).
+    this.onTrainingKO = onTrainingKO;
     // ui inyectable: el test de ciclo de vida corre headless (sin DOM)
     this.ui = ui ?? new FreeBattleUI();
     // Pantalla final COMPARTIDA con el modo educativo (EndScreenUI),
@@ -391,6 +401,9 @@ export default class FreeBattleSystem {
   onDuelKO(entry) {
     this.clearDuelTimers(entry);
     entry.zone.visible = false;
+    // KO de entrenamiento contabilizado fuera (World lo persiste aparte
+    // del progreso educativo — espacios separados, jamás se mezclan)
+    this.onTrainingKO?.(entry.state.bossId);
     this.game.sounds?.play('bossKO'); // huesos secos contra el suelo
     this.game.camera.punchZoom(0.7, 0.8);
     entry.npc.playBattleClip(CLIPS.bossDeath.name, {

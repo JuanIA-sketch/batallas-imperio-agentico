@@ -13,7 +13,12 @@ import {
   respawn,
   isGameComplete,
 } from '../Logic/gameProgress.js';
-import { saveDefeated } from '../Utils/sessionState.js';
+import { getProgress, saveProgress } from '../Utils/progressStore.js';
+import {
+  recordAnswer,
+  markBossDefeated,
+  resetEducational,
+} from '../Logic/localProgress.js';
 import { shuffleQuestionOptions } from '../Logic/shuffle.js';
 import QUESTION_BANK from '../../content/question-bank.json';
 
@@ -94,6 +99,9 @@ export default class BattleSystem {
     if (this.state === prev) return; // fuera de fase: la máquina lo ignora
 
     const { correct } = this.state.lastAnswer;
+    // Progreso local persistente: cada respuesta acumula el % de aciertos
+    // por jefe (todas las batallas, retreats incluidos) en este navegador.
+    saveProgress(recordAnswer(getProgress(), this.bossData.id, correct));
     const player = this.world.player;
     const camera = this.game.camera;
     // Click de la opción elegida: capa corta bajo el ding/error inmediato
@@ -157,7 +165,9 @@ export default class BattleSystem {
   onVictory() {
     this.ui.close();
     this.game.progress = defeatBoss(this.game.progress, this.bossData.id);
-    saveDefeated(this.game.progress.defeated);
+    // El derrotado queda en el progreso local persistente: al reabrir el
+    // juego en este navegador se recupera solo (hidratación en Game).
+    saveProgress(markBossDefeated(getProgress(), this.bossData.id));
 
     // FATALITY: la cámara deja al jugador y sigue la caída del jefe con
     // slow-motion breve y acercamiento; al terminar la muerte, todo vuelve.
@@ -187,6 +197,9 @@ export default class BattleSystem {
             'Derrotaste a los 10 guardianes: desde "¿qué es la IA?" hasta orquestar agentes con memoria, herramientas y RAG. El imperio es tuyo.',
           buttonText: 'Jugar de nuevo',
           onAction: () => {
+            // Empezar de cero: el progreso educativo persistente se vacía
+            // (los KOs de entrenamiento de Batalla Libre se conservan).
+            saveProgress(resetEducational(getProgress()));
             sessionStorage.clear();
             window.location.reload();
           },
