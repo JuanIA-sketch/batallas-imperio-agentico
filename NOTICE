@@ -8,6 +8,8 @@ Este producto incluye código derivado de:
   Copyright (c) SahilK-027
   Licenciado bajo Apache License, Version 2.0
   http://www.apache.org/licenses/LICENSE-2.0
+  (texto completo de esa licencia en LICENSE-APACHE-2.0; este proyecto
+  se distribuye bajo MIT — ver LICENSE)
 
 Del template se conserva también el cubemap del environment map
 (public/assets/textures/environmentMap/), cubierto por la misma licencia

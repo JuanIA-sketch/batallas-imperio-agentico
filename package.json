@@ -1,7 +1,10 @@
 {
-  "name": "threejs-gamedev-template",
+  "name": "batallas-imperio-agentico",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
+  "description": "RPG 3D low-poly educativo sobre agentes de IA: recorre el mundo y derrota a los 10 jefes del Imperio Agéntico en batallas de preguntas.",
+  "author": "Charly (Charly.marketing)",
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "vite",
