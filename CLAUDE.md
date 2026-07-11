@@ -236,9 +236,12 @@ Fase 3: el contenido cambió, no la estructura de tests).
 
 ---
 
-# 🔶 Fase 5: Pulido y publicación — EN CURSO
+# 🔶 Fase 5: Pulido y publicación — COMPLETA SALVO DEPLOY
 
-## 📌 ESTADO ACTUAL (dictado por Charly al cierre de sesión, 10-jul-2026)
+## 📌 ESTADO ACTUAL (10-jul-2026): todo cerrado y confirmado por Charly
+## excepto el deploy, que se hará JUNTOS paso a paso con su confirmación
+## explícita en CADA comando que toque remoto (regla de oro; el repo aún
+## no tiene remoto configurado).
 
 **✅ COMPLETADO y confirmado en playtest:**
 
@@ -280,17 +283,18 @@ LECCIÓN ampliada de 843b4b8: un one-shot con onFinish crítico puede ser
 asesinado no solo por movimiento, también por el handler de un one-shot
 ANTERIOR — el guard por identidad de acción cubre ambos.
 
-**🎧 PENDIENTE #2 EN CURSO — comparador de sonidos MONTADO (`711fe62`),
-falta la escucha de Charly:** `SoundComparePreview` (TEMPORAL, panel
-abajo-izquierda en `npm run dev`): teclas **1-4** = golpe del jugador
-(actual puño medio / metal pesado / placa pesada / puño pesado) y
-**7-0** = banner (actual question / sting acero STEEL00 / STEEL13 /
-campana de guerra). Preview instantánea al pulsar + queda activo en el
-juego real (muta SOUND_MAP en caliente; SoundBoard lo relee por play).
-Los 13 ogg candidatos ya están en public/assets/audio y declarados como
-bloque TEMPORAL en assets.js. Tras la elección: hornear ganadores en
-soundMap.js y BORRAR SoundComparePreview + su instancia en World + los
-ids temporales de assets.js + los ogg perdedores del disco.
+**✅ RESUELTO (era el PENDIENTE #2) — sonidos definitivos elegidos y
+horneados (`711fe62` comparador · `cf2a530` horneado):** Charly comparó
+en vivo (SoundComparePreview, mismo método que paletas/árboles) y
+eligió **placa pesada** para el golpe del jugador (impactPlate_heavy
+000-004, rotación, vol 1.0) y **campana de guerra** para el banner de
+encuentro (impactBell_heavy_000, vol 0.6). Comparador borrado; fuera
+del disco los 13 ogg muertos (metal pesado, STEEL00/13, question_001 y
+el puño medio original). OJO: `impactPunch_heavy` SIGUE en uso — es el
+golpe fatal (playerHitHeavy). Detalle a vigilar en futuros playtests:
+el golpe normal (placa, vol 1.0) y el fatal (puño pesado) ahora
+difieren en carácter; si el fatal deja de destacar, el ajuste es una
+línea en soundMap.js.
 
 **✅ HECHO (era el PENDIENTE #3, salvo el deploy):** identidad
 (`f5c8b12`: título/lang/description/favicon ⚔️ propio en index.html,
@@ -508,11 +512,11 @@ stubs headless intactos). Detalle: RPG Audio no trae "swish" — el
 swing rota knifeSlice/knifeSlice2. El avatar suena al nacer el juego
 (su click es anterior al AudioManager).
 
-**⏭️ Pendientes: ver el bloque 📌 ESTADO ACTUAL al inicio de la Fase 5
-(#1 bug bloqueante del educativo · #2 reemplazo de dos sonidos con
-comparador en vivo · #3 pantallas/créditos → NOTICE → build+deploy).
-La escucha de Charly ya ocurrió: del mapeo solo se reemplazan el golpe
-de combate y el banner; el resto quedó aprobado.**
+**⏭️ Los tres pendientes de este bloque quedaron RESUELTOS (ver 📌
+ESTADO ACTUAL al inicio de la Fase 5): #1 bug del educativo (`896e42e`),
+#2 sonidos definitivos placa+campana (`cf2a530`), #3 identidad/créditos/
+NOTICE (`c339bd9`/`f5c8b12`). Solo queda el deploy, con confirmación
+explícita de Charly en cada paso.**
 
 ---
 
