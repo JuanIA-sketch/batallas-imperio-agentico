@@ -307,6 +307,38 @@ ajustes). `npm run build` verde con la identidad verificada en dist.
 **PENDIENTE solo: deploy — con confirmación explícita de Charly en CADA
 paso que toque remoto** (regla de oro; el repo AÚN no tiene remoto).
 
+**✅ Guardado de progreso local (pedido de Charly PREVIO al deploy,
+11-jul-2026):** persistencia automática por navegador (localStorage, sin
+login/backend/identidad — NO es el sistema de cuentas diferido).
+`e84bfa0` lógica pura · `e64b340` adaptador · `353ac68` integración.
+
+- **Arquitectura pensada para la migración futura**: el juego solo
+  conoce `getProgress()`/`saveProgress()` (`Utils/progressStore.js`,
+  clave `bia.progress.v1`); cuando exista el login real, esa MISMA
+  interfaz apuntará a un backend sin rehacer nada. La lógica pura vive
+  en `Logic/localProgress.js` (TDD, 16 tests): registro versionado con
+  DOS espacios que jamás se mezclan — `educational` (derrotado +
+  respondidas/aciertos acumulados por jefe, retreats incluidos; el % es
+  derivado, no guardado) y `training` (KOs de Batalla Libre). Parse
+  TOLERANTE: corrupto/versión desconocida/entrada inválida → en blanco
+  o descartada, jamás rompe el arranque; migrar versiones será
+  explícito.
+- **Comportamiento**: al abrir el juego los derrotados se hidratan solos
+  (Game.class → `defeatedBossIds`); primera vez = en blanco. Cada
+  respuesta educativa acumula estadísticas; la victoria persiste el
+  derrotado. El resumen (M) muestra el % acumulado por jefe cuando hay
+  datos. sessionStorage queda SOLO para el avatar (los derrotados ya no
+  viven ahí — superado).
+- **Aislamiento intacto**: FreeBattleSystem recibe `onTrainingKO`
+  INYECTADO desde World (ni siquiera importa el store);
+  freeModeIsolation sigue verde sin tocarlo. El leash NO cuenta como
+  KO (2 tests nuevos en el lifecycle headless).
+- **Decisiones tomadas sin confirmar (señaladas):** (1) "Jugar de
+  nuevo" tras el Maestro vacía TODO lo educativo (derrotados Y
+  estadísticas) pero CONSERVA los KOs de entrenamiento; (2) el % de
+  aciertos se muestra en el resumen M — si sobra, es una línea en
+  SummaryUI.
+
 **⛔ DIFERIDO EXPLÍCITAMENTE — NO tocar aún:** sistema de login +
 progreso + ranking comunitario. Alcance ya definido (jefes derrotados
 en modo educativo + % de preguntas correctas por jefe/tema + progreso
