@@ -136,8 +136,18 @@ export default class World {
     // La pantalla final es UNA sola instancia compartida: Hud (educativo)
     // y FreeBattleSystem (derrota arcade) la reciben inyectada.
     this.endScreen = new EndScreenUI();
-    this.hud = new Hud({ endScreen: this.endScreen });
+    this.hud = new Hud({
+      endScreen: this.endScreen,
+      // El indicador de progreso abre el MISMO resumen que la tecla M,
+      // con el mismo guard (nunca en plena batalla) y el mismo sonido.
+      onProgressClick: () => {
+        if (this.game.battleActive) return;
+        this.game.sounds?.play('uiToggle');
+        this.summary.toggle();
+      },
+    });
     this.hud.updateLives(this.game.progress.lives);
+    this.hud.updateProgress(this.game.progress); // hidratado de localStorage
     this.summary = new SummaryUI(
       () => this.game.progress.defeated,
       // % de aciertos acumulado por jefe (progreso local persistente)

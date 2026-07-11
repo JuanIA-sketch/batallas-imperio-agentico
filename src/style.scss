@@ -615,9 +615,35 @@ canvas#three {
   text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
 }
 
+// Indicador compacto de progreso (jefes derrotados / total). Vive bajo
+// los corazones en la esquina superior IZQUIERDA — el panel de
+// perseguidores de Batalla Libre está en la DERECHA (right: 20px):
+// nunca se superponen aunque coincidan en pantalla.
+#hud-progress {
+  position: fixed;
+  top: 54px;
+  left: 20px;
+  z-index: 90;
+  padding: 4px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.85);
+  background: rgba(10, 14, 22, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 14px;
+  cursor: pointer;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+  transition: all 0.2s ease;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.14);
+    border-color: rgba(255, 255, 255, 0.4);
+  }
+}
+
 #hud-hint {
   position: fixed;
-  top: 56px;
+  top: 90px;
   left: 20px;
   font-size: 11px;
   letter-spacing: 0.5px;

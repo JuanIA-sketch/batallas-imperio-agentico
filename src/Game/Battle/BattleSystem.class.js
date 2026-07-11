@@ -168,6 +168,7 @@ export default class BattleSystem {
     // El derrotado queda en el progreso local persistente: al reabrir el
     // juego en este navegador se recupera solo (hidratación en Game).
     saveProgress(markBossDefeated(getProgress(), this.bossData.id));
+    this.hud.updateProgress(this.game.progress);
 
     // FATALITY: la cámara deja al jugador y sigue la caída del jefe con
     // slow-motion breve y acercamiento; al terminar la muerte, todo vuelve.
