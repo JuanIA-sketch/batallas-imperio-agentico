@@ -641,9 +641,35 @@ canvas#three {
   }
 }
 
+// Indicador de ENTRENAMIENTO (Batalla Libre): debajo del educativo, en
+// la misma columna izquierda (el panel de perseguidores sigue en la
+// derecha). Estilo apagado + acento cian y 🛡️: práctica, no progreso
+// real — que no se confunda con el 🗡️ educativo de arriba.
+#hud-training {
+  position: fixed;
+  top: 88px;
+  left: 20px;
+  z-index: 90;
+  padding: 3px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  color: rgba(126, 214, 223, 0.9);
+  background: rgba(8, 20, 24, 0.5);
+  border: 1px dashed rgba(126, 214, 223, 0.45);
+  border-radius: 14px;
+  cursor: pointer;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+  transition: all 0.2s ease;
+
+  &:hover {
+    background: rgba(126, 214, 223, 0.16);
+    border-color: rgba(126, 214, 223, 0.7);
+  }
+}
+
 #hud-hint {
   position: fixed;
-  top: 90px;
+  top: 122px;
   left: 20px;
   font-size: 11px;
   letter-spacing: 0.5px;
@@ -728,6 +754,11 @@ canvas#three {
           margin-top: 2px;
           font-size: 11px;
           color: rgba(255, 255, 255, 0.4);
+
+          // KOs de Batalla Libre en su tono cian: práctica, no progreso
+          .s-training {
+            color: rgba(126, 214, 223, 0.65);
+          }
         }
 
         &.done {

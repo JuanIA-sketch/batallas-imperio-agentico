@@ -1,4 +1,8 @@
-import { STARTING_LIVES, progressIndicatorText } from '../Logic/gameProgress.js';
+import {
+  STARTING_LIVES,
+  progressIndicatorText,
+  trainingIndicatorText,
+} from '../Logic/gameProgress.js';
 import EndScreenUI from './EndScreenUI.class';
 
 /**
@@ -13,9 +17,12 @@ export default class Hud {
   constructor({ endScreen = null, onProgressClick = null } = {}) {
     this.lives = document.getElementById('hud-lives');
     this.progressIndicator = document.getElementById('hud-progress');
+    this.trainingIndicator = document.getElementById('hud-training');
     this.endScreen = endScreen ?? new EndScreenUI();
     if (onProgressClick) {
+      // Ambos indicadores abren el MISMO resumen: dos puertas, una pantalla
       this.progressIndicator.addEventListener('click', onProgressClick);
+      this.trainingIndicator.addEventListener('click', onProgressClick);
     }
   }
 
@@ -26,6 +33,10 @@ export default class Hud {
 
   updateProgress(progress) {
     this.progressIndicator.textContent = progressIndicatorText(progress);
+  }
+
+  updateTraining(trainedCount) {
+    this.trainingIndicator.textContent = trainingIndicatorText(trainedCount);
   }
 
   showEndScreen(options) {

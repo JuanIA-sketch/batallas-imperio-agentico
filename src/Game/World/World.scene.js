@@ -30,7 +30,12 @@ import {
 import { validateBosses } from '../Logic/contentValidation.js';
 import { challengeAction } from '../Logic/encounterInput.js';
 import { getProgress, saveProgress } from '../Utils/progressStore.js';
-import { recordTrainingKO, answerStats } from '../Logic/localProgress.js';
+import {
+  recordTrainingKO,
+  answerStats,
+  trainedBossIds,
+  trainingKOs,
+} from '../Logic/localProgress.js';
 import BOSSES from '../../content/bosses.json';
 
 export default class World {
@@ -148,10 +153,13 @@ export default class World {
     });
     this.hud.updateLives(this.game.progress.lives);
     this.hud.updateProgress(this.game.progress); // hidratado de localStorage
+    this.hud.updateTraining(trainedBossIds(getProgress()).length);
     this.summary = new SummaryUI(
       () => this.game.progress.defeated,
       // % de aciertos acumulado por jefe (progreso local persistente)
       (bossId) => answerStats(getProgress(), bossId),
+      // KOs de entrenamiento por jefe (espacio training, aparte)
+      (bossId) => trainingKOs(getProgress(), bossId),
     );
     this.battleSystem = new BattleSystem({
       world: this,
@@ -168,8 +176,10 @@ export default class World {
       // KOs de ENTRENAMIENTO: se persisten en su espacio propio, aparte
       // del progreso educativo. Inyectado para que el modo libre no
       // conozca la persistencia (aislamiento vigilado por la suite).
-      onTrainingKO: (bossId) =>
-        saveProgress(recordTrainingKO(getProgress(), bossId)),
+      onTrainingKO: (bossId) => {
+        saveProgress(recordTrainingKO(getProgress(), bossId));
+        this.hud.updateTraining(trainedBossIds(getProgress()).length);
+      },
     });
     this._prevE = false;
     this._prevF = false;
