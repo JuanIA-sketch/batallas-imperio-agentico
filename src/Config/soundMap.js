@@ -11,16 +11,18 @@
 
 export const SOUND_MAP = {
   // ── Golpes (Impact Sounds) — con rotación anti-fatiga
+  // Placa pesada (armadura): elegida por Charly en el comparador en vivo
+  // sobre puño medio (el original), metal pesado y puño pesado.
   playerHit: {
     variants: [
-      'impactPunch_medium_000',
-      'impactPunch_medium_001',
-      'impactPunch_medium_002',
-      'impactPunch_medium_003',
-      'impactPunch_medium_004',
+      'impactPlate_heavy_000',
+      'impactPlate_heavy_001',
+      'impactPlate_heavy_002',
+      'impactPlate_heavy_003',
+      'impactPlate_heavy_004',
     ],
     category: 'sfx',
-    volume: 0.9,
+    volume: 1.0,
   },
   playerHitHeavy: {
     variants: [
@@ -73,8 +75,10 @@ export const SOUND_MAP = {
     volume: 0.55,
   },
 
-  // ── UI (Interface Sounds)
-  banner: { variants: ['question_001'], category: 'sfx', volume: 0.55 },
+  // ── UI (Interface Sounds; el banner viene de Impact Sounds)
+  // Campana de guerra: elegida por Charly en el comparador en vivo sobre
+  // el question de UI original y los stings de acero STEEL00/STEEL13.
+  banner: { variants: ['impactBell_heavy_000'], category: 'sfx', volume: 0.6 },
   answerSelect: { variants: ['click_001'], category: 'sfx', volume: 0.7 },
   answerCorrect: { variants: ['confirmation_001'], category: 'sfx', volume: 0.85 },
   answerWrong: { variants: ['error_004'], category: 'sfx', volume: 0.7 },

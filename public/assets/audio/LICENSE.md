@@ -13,14 +13,18 @@ suena cuando pasan cosas.
 
 ## Impact Sounds (`kenney_impact-sounds.zip`) — golpes
 
-- `impactPunch_medium_000-004.ogg` — golpe del jugador (rotación)
+- `impactPlate_heavy_000-004.ogg` — golpe del jugador (rotación; elegido
+  por Charly en el comparador en vivo de Fase 5 sobre el puño medio
+  original, el metal pesado y el puño pesado)
+- `impactBell_heavy_000.ogg` — banner de encuentro (campana de guerra;
+  elegida sobre el question de UI original y los stings STEEL00/13)
 - `impactPunch_heavy_000-002.ogg` — golpe fuerte (castigo ×2 / fatality)
 - `impactSoft_heavy_000-003.ogg` — golpe del jefe al jugador
 - `impactPlank_medium_000-002.ogg` — KO del esqueleto (huesos secos)
 
 ## Interface Sounds (`kenney_interface-sounds.zip`) — UI
 
-- `question_001.ogg` (banner de encuentro) · `click_001.ogg` (opción)
+- `click_001.ogg` (opción)
 - `confirmation_001.ogg` (respuesta correcta) · `error_004.ogg` (fallo)
 - `confirmation_002.ogg` (selección de avatar) · `click_002.ogg` /
   `toggle_001.ogg` (botones y resumen M)

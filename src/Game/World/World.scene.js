@@ -16,7 +16,6 @@ import Player from '../Entities/Player.class';
 import BossNPC from '../Entities/BossNPC.class';
 import GizmoHelper from '../Utils/GizmoHelper.class';
 import EncounterBannerUI from '../UI/EncounterBannerUI.class';
-import SoundComparePreview from '../UI/SoundComparePreview.class';
 import Hud from '../UI/Hud.class';
 import EndScreenUI from '../UI/EndScreenUI.class';
 import SummaryUI from '../UI/SummaryUI.class';
@@ -101,10 +100,6 @@ export default class World {
     ]);
 
     this.lighting = new Lighting({ helperEnabled: false });
-
-    // ⚠️ TEMPORAL: comparador en vivo de sonidos (golpe + banner) para la
-    // escucha de Charly — borrar tras hornear los ganadores en soundMap.js.
-    this.soundCompare = new SoundComparePreview();
 
     // Setup gizmo if debug mode is enabled
     if (this.game.isDebugEnabled) {

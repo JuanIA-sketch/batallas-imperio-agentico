@@ -176,12 +176,14 @@ const ASSETS = [
 // El id ES el nombre del fichero: soundMap.js referencia estos ids y el
 // ajuste fino post-escucha se hace allí, no aquí.
 const AUDIO_FILES = [
-  // Impact Sounds — golpes
-  'impactPunch_medium_000',
-  'impactPunch_medium_001',
-  'impactPunch_medium_002',
-  'impactPunch_medium_003',
-  'impactPunch_medium_004',
+  // Impact Sounds — golpes (placa y campana: elección de Charly en el
+  // comparador en vivo de Fase 5)
+  'impactPlate_heavy_000',
+  'impactPlate_heavy_001',
+  'impactPlate_heavy_002',
+  'impactPlate_heavy_003',
+  'impactPlate_heavy_004',
+  'impactBell_heavy_000',
   'impactPunch_heavy_000',
   'impactPunch_heavy_001',
   'impactPunch_heavy_002',
@@ -193,7 +195,6 @@ const AUDIO_FILES = [
   'impactPlank_medium_001',
   'impactPlank_medium_002',
   // Interface Sounds — UI
-  'question_001',
   'click_001',
   'click_002',
   'confirmation_001',
@@ -216,22 +217,6 @@ const AUDIO_FILES = [
   'jingles_SAX03',
   'jingles_SAX05',
   'jingles_SAX16',
-  // ── TEMPORAL: candidatos del comparador de sonidos (SoundComparePreview).
-  // Tras la elección de Charly: hornear el ganador en soundMap.js y borrar
-  // de aquí y de disco los perdedores (mismo método que paletas/árboles).
-  'impactMetal_heavy_000',
-  'impactMetal_heavy_001',
-  'impactMetal_heavy_002',
-  'impactMetal_heavy_003',
-  'impactMetal_heavy_004',
-  'impactPlate_heavy_000',
-  'impactPlate_heavy_001',
-  'impactPlate_heavy_002',
-  'impactPlate_heavy_003',
-  'impactPlate_heavy_004',
-  'impactBell_heavy_000',
-  'jingles_STEEL00',
-  'jingles_STEEL13',
 ];
 for (const name of AUDIO_FILES) {
   ASSETS.push({ id: name, type: 'audio', path: `/assets/audio/${name}.ogg` });
