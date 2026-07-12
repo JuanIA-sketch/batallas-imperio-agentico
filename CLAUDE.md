@@ -236,12 +236,20 @@ Fase 3: el contenido cambió, no la estructura de tests).
 
 ---
 
-# 🔶 Fase 5: Pulido y publicación — COMPLETA SALVO DEPLOY
+# ✅ Fase 5: Pulido y publicación — COMPLETA (juego PUBLICADO)
 
-## 📌 ESTADO ACTUAL (10-jul-2026): todo cerrado y confirmado por Charly
-## excepto el deploy, que se hará JUNTOS paso a paso con su confirmación
-## explícita en CADA comando que toque remoto (regla de oro; el repo aún
-## no tiene remoto configurado).
+## 📌 PUBLICADO (11-jul-2026, cada paso confirmado explícitamente por
+## Charly según la regla de oro):
+## - Repo público: https://github.com/JuanIA-sketch/batallas-imperio-agentico
+##   (gh CLI como JuanIA-sketch; rama remota main ← master local con
+##   upstream y push.default=upstream: `git push` a secas ya funciona).
+## - Producción: https://batallas-imperio-agentico.vercel.app
+##   (Vercel CLI como juancharlyia-6473, proyecto conectado al repo de
+##   GitHub → CADA PUSH A main DISPARA DEPLOY AUTOMÁTICO — desde ahora,
+##   pushear ES desplegar: la confirmación de push cubre ambas cosas).
+## - README del juego con 2 capturas reales (docs/screenshots/, tomadas
+##   en Chrome headless vía CDP) reemplazó al del template (`2d6c92b`).
+## - `.vercel` ignorado (lo añadió la CLI).
 
 **✅ COMPLETADO y confirmado en playtest:**
 
